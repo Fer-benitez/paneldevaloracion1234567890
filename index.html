@@ -497,28 +497,6 @@
   }
   .reco-detail-photos .photo-thumb{width:90px;height:90px;}
 
-  /* Popup de "Zonas interés" (19 nov 2026) -- lista completa de zonas de un
-     lead GENÉRICO, para no desbordar la tarjeta cuando eligió varias. */
-  .tag-zonas-btn{cursor:pointer;border:none;font-family:'Inter',sans-serif;max-width:100%;overflow:hidden;text-overflow:ellipsis;}
-  .tag-zonas-btn:hover{background:#dde4ea;}
-  .zonas-overlay{
-    display:none;position:fixed;inset:0;background:rgba(22,50,74,0.6);
-    z-index:220;align-items:center;justify-content:center;padding:20px;
-  }
-  .zonas-overlay.show{display:flex;}
-  .zonas-card{
-    background:var(--white);border-radius:14px;max-width:420px;width:100%;
-    max-height:80vh;overflow-y:auto;padding:26px 24px;position:relative;
-  }
-  .zonas-card h3{font-size:15.5px;color:var(--navy-darker);margin-bottom:14px;padding-right:30px;}
-  .zonas-close{
-    position:absolute;top:14px;right:14px;background:var(--bg);border:none;
-    width:30px;height:30px;border-radius:50%;font-size:14px;color:var(--muted);cursor:pointer;
-  }
-  .zonas-close:hover{background:var(--border);color:var(--text);}
-  .zonas-chips{display:flex;flex-wrap:wrap;gap:7px;}
-  .zonas-chips .lead-tag{white-space:normal;}
-
   .download-all-btn{
     width:100%;background:var(--navy);color:var(--white);border:none;padding:11px;
     border-radius:8px;font-weight:700;font-size:12.5px;cursor:pointer;font-family:'Inter',sans-serif;
@@ -613,14 +591,6 @@
   .tag-neutral{background:#eef1f5;color:#64758a;}
   .tag-generico-badge{background:var(--navy-dark);color:#fff;}
   .tag-generico-op{background:#fff3df;color:#8a5a00;}
-  .tag-activo-asignado{background:#e3eef7;color:#1f5c8b;}
-  .tag-asignar-activos-btn{cursor:pointer;border:none;font-family:'Inter',sans-serif;}
-  .tag-asignar-activos-btn:hover{background:#dde4ea;}
-  .activo-asignar-row{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--text);padding:6px 8px;border-radius:7px;cursor:pointer;}
-  .activo-asignar-row:hover{background:var(--bg);}
-  .activo-asignar-row input{cursor:pointer;}
-  .activo-asignar-row.no-disponible{color:var(--muted);font-style:italic;}
-  .activo-asignar-vacio{font-size:12.5px;color:var(--muted);padding:4px 8px;}
   .lead-card .actions{display:flex;gap:8px;flex-wrap:wrap;}
   .lead-card .actions a, .lead-card .actions button{
     font-size:12px;font-weight:700;padding:8px 12px;border-radius:7px;border:none;cursor:pointer;
@@ -1534,7 +1504,7 @@
               <div class="activo-ico">CB</div>
               <div class="activo-info">
                 <div class="activo-name">Can Baró 22</div>
-                <div class="activo-tag tag-live">1 informe</div>
+                <div class="activo-tag tag-live">2 informes</div>
               </div>
               <svg class="activo-chev" width="11" height="7" viewBox="0 0 11 7" fill="none"><path d="M1 1L5.5 5.5L10 1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </div>
@@ -1546,6 +1516,10 @@
               <div class="informe-row-divider">Informes individuales</div>
               <a class="informe-row" href="informes/Analisis_Inquilinos_Can_Baro_22_Ravil.html" target="_blank" rel="noopener">
                 <span class="informe-row-name">Ravil Gizatulin y Diana Gizatulina</span>
+                <span class="informe-row-arrow">→</span>
+              </a>
+              <a class="informe-row" href="informes/Analisis_Inquilinos_Can_Baro_22_Deimeris.html" target="_blank" rel="noopener">
+                <span class="informe-row-name">Deimeris Torres Torres y Teilor Cundumi Prado</span>
                 <span class="informe-row-arrow">→</span>
               </a>
             </div>
@@ -2596,49 +2570,6 @@
     <div class="zip-info-actions">
       <button class="zip-info-cancel" id="zipInfoCancel">Cancelar</button>
       <button class="zip-info-confirm" id="zipInfoConfirm">⬇ Descargar</button>
-    </div>
-  </div>
-</div>
-
-<div class="zonas-overlay" id="zonasOverlay">
-  <div class="zonas-card">
-    <button class="zonas-close" id="zonasClose">✕</button>
-    <h3>📍 Zonas de interés</h3>
-    <div class="zonas-chips" id="zonasChipsContenido"></div>
-  </div>
-</div>
-
-<!-- Popup de texto largo (19 nov 2026): reutiliza el mismo estilo del popup de
-     "Zonas de interés" para cualquier texto libre de una tarjeta de lead que no
-     entre entero (p. ej. "Cuéntanos sobre vuestra situación laboral"). -->
-<div class="zonas-overlay" id="textoLargoOverlay">
-  <div class="zonas-card">
-    <button class="zonas-close" id="textoLargoClose">✕</button>
-    <h3 id="textoLargoTitulo"></h3>
-    <p id="textoLargoContenido" style="font-size:13.5px;color:var(--text);line-height:1.5;white-space:pre-wrap;"></p>
-  </div>
-</div>
-
-<!-- Asignar activos a un lead GENÉRICO (24 nov 2026): lista seleccionable de
-     los pisos en alquiler y propiedades en venta creados desde PRE-VISITA,
-     con checkboxes, para marcar a mano qué activo(s) le interesan a este
-     lead concreto. Mismo patrón de popup que los de arriba. -->
-<div class="zonas-overlay" id="asignarActivosOverlay">
-  <div class="zonas-card" style="max-width:480px;">
-    <button class="zonas-close" id="asignarActivosClose">✕</button>
-    <h3>📌 Asignar activos a este lead</h3>
-    <div id="asignarActivosEstado" style="font-size:12.5px;color:var(--muted);margin-bottom:10px;">Cargando activos…</div>
-    <div style="margin-bottom:14px;">
-      <div style="font-size:11.5px;font-weight:700;color:var(--navy-dark);text-transform:uppercase;letter-spacing:0.03em;margin-bottom:8px;">🏠 Alquiler (PRE-VISITA)</div>
-      <div id="asignarActivosAlquilerLista" style="display:flex;flex-direction:column;gap:6px;max-height:160px;overflow-y:auto;"></div>
-    </div>
-    <div style="margin-bottom:14px;">
-      <div style="font-size:11.5px;font-weight:700;color:var(--navy-dark);text-transform:uppercase;letter-spacing:0.03em;margin-bottom:8px;">💰 Venta</div>
-      <div id="asignarActivosVentaLista" style="display:flex;flex-direction:column;gap:6px;max-height:160px;overflow-y:auto;"></div>
-    </div>
-    <div style="display:flex;gap:10px;justify-content:flex-end;">
-      <button type="button" id="asignarActivosCancelar" style="background:var(--bg);border:1.5px solid var(--border);color:var(--text);padding:9px 16px;border-radius:8px;font-weight:700;font-size:12.5px;cursor:pointer;font-family:'Inter',sans-serif;">Cancelar</button>
-      <button type="button" id="asignarActivosGuardar" style="background:var(--navy);border:none;color:#fff;padding:9px 16px;border-radius:8px;font-weight:700;font-size:12.5px;cursor:pointer;font-family:'Inter',sans-serif;">Guardar</button>
     </div>
   </div>
 </div>
@@ -4122,136 +4053,6 @@
     }
   }
 
-  // ---- Popup "Zonas de interés" (19 nov 2026) ----
-  // Delegado en document (no en un contenedor fijo) porque las tarjetas de
-  // leads se vuelven a pintar muchas veces y el botón .tag-zonas-btn es
-  // distinto cada vez.
-  const zonasOverlay = document.getElementById('zonasOverlay');
-  document.addEventListener('click', (e)=>{
-    const btn = e.target.closest('.tag-zonas-btn');
-    if(btn){
-      const lista = String(btn.getAttribute('data-zonas') || '').split(',').map(z => z.trim()).filter(Boolean);
-      function escapeHtmlLocal(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
-      document.getElementById('zonasChipsContenido').innerHTML = lista.map(z => `<span class="lead-tag tag-neutral">📍 ${escapeHtmlLocal(z)}</span>`).join('');
-      zonasOverlay.classList.add('show');
-      return;
-    }
-    if(e.target.id === 'zonasClose' || e.target === zonasOverlay){
-      zonasOverlay.classList.remove('show');
-    }
-  });
-
-  // ---- Popup de texto largo (19 nov 2026) ----
-  // Mismo patrón que el de zonas: delegado en document, porque las tarjetas se
-  // vuelven a pintar y el botón es distinto cada vez.
-  const textoLargoOverlay = document.getElementById('textoLargoOverlay');
-  document.addEventListener('click', (e)=>{
-    const btn = e.target.closest('.tag-texto-btn');
-    if(btn){
-      document.getElementById('textoLargoTitulo').textContent = btn.getAttribute('data-titulo') || '';
-      document.getElementById('textoLargoContenido').textContent = btn.getAttribute('data-texto') || '';
-      textoLargoOverlay.classList.add('show');
-      return;
-    }
-    if(e.target.id === 'textoLargoClose' || e.target === textoLargoOverlay){
-      textoLargoOverlay.classList.remove('show');
-    }
-  });
-
-  // ---- Asignar activos a un lead GENÉRICO (24 nov 2026) ----
-  // Lista seleccionable (checkboxes) de los pisos en alquiler y propiedades en
-  // venta ya creados desde PRE-VISITA, para marcar a mano cuáles le interesan
-  // a un lead concreto. Se guarda como JSON en la columna "Activos asignados"
-  // de la hoja de Leads. No usa APPS_SCRIPT_URL_VENTA (vive en otro <script>
-  // de este archivo y no se puede leer desde aquí) -- es, de todas formas, el
-  // mismo backend, así que la URL va escrita a mano.
-  const ASIGNAR_ACTIVOS_URL = 'https://script.google.com/macros/s/AKfycbzwJe2nw_bpxIqsZKvW3mj1eMkG4OkTSPYjrkD6BvPbXze5Q1z0e90kUMqcsB-k-hlgMw/exec';
-  const asignarActivosOverlay = document.getElementById('asignarActivosOverlay');
-  const asignarActivosEstado = document.getElementById('asignarActivosEstado');
-  const asignarActivosAlquilerLista = document.getElementById('asignarActivosAlquilerLista');
-  const asignarActivosVentaLista = document.getElementById('asignarActivosVentaLista');
-  let asignarActivosLeadActual = null; // {fecha, telefono}
-  let asignarActivosSeleccionPrevia = []; // [{tipo,nombre}] con los que ya tenía al abrir el popup
-
-  function escapeHtmlAsignar(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
-
-  function pintarListaAsignarActivos(contenedor, filas, tipo, nombreCampo){
-    const vistos = new Set();
-    let html = '';
-    filas.forEach(row => {
-      const nombre = String(row[nombreCampo] || '').trim();
-      if(!nombre || vistos.has(nombre)) return;
-      vistos.add(nombre);
-      const yaAsignado = asignarActivosSeleccionPrevia.some(a => a && a.tipo === tipo && a.nombre === nombre);
-      html += `<label class="activo-asignar-row"><input type="checkbox" data-tipo="${tipo}" data-nombre="${escapeHtmlAsignar(nombre)}" ${yaAsignado ? 'checked' : ''}> ${escapeHtmlAsignar(nombre)}</label>`;
-    });
-    // Los ya asignados que ya no salen en la lista de disponibles (p. ej. el
-    // piso se desactivó o la propiedad se vendió) se muestran igual, marcados,
-    // para no perder el dato al guardar si no se tocan.
-    asignarActivosSeleccionPrevia.filter(a => a && a.tipo === tipo && !vistos.has(a.nombre)).forEach(a => {
-      html += `<label class="activo-asignar-row no-disponible"><input type="checkbox" data-tipo="${tipo}" data-nombre="${escapeHtmlAsignar(a.nombre)}" checked> ${escapeHtmlAsignar(a.nombre)} (ya no disponible)</label>`;
-    });
-    contenedor.innerHTML = html || '<div class="activo-asignar-vacio">No hay activos disponibles.</div>';
-  }
-
-  document.addEventListener('click', (e)=>{
-    const asignarBtn = e.target.closest('.tag-asignar-activos-btn');
-    if(asignarBtn){
-      asignarActivosLeadActual = { fecha: asignarBtn.getAttribute('data-fecha') || '', telefono: asignarBtn.getAttribute('data-telefono') || '' };
-      try{ asignarActivosSeleccionPrevia = JSON.parse(asignarBtn.getAttribute('data-asignados') || '[]') || []; }catch(err){ asignarActivosSeleccionPrevia = []; }
-      if(!Array.isArray(asignarActivosSeleccionPrevia)) asignarActivosSeleccionPrevia = [];
-      asignarActivosEstado.textContent = 'Cargando activos…';
-      asignarActivosAlquilerLista.innerHTML = '';
-      asignarActivosVentaLista.innerHTML = '';
-      asignarActivosOverlay.classList.add('show');
-      Promise.all([
-        fetch(ASIGNAR_ACTIVOS_URL + '?tipo=pisos').then(r=>r.json()).catch(()=>({success:false})),
-        fetch(ASIGNAR_ACTIVOS_URL + '?tipo=propiedades_venta').then(r=>r.json()).catch(()=>({success:false}))
-      ]).then(([pisosResp, ventaResp])=>{
-        const pisosDisponibles = (pisosResp && pisosResp.success && Array.isArray(pisosResp.data))
-          ? pisosResp.data.filter(p => String(p['Activo']||'').trim().toLowerCase() !== 'no') : [];
-        const ventaDisponibles = (ventaResp && ventaResp.success && Array.isArray(ventaResp.data))
-          ? ventaResp.data.filter(p => !String(p['Estado']||'').trim()) : [];
-        pintarListaAsignarActivos(asignarActivosAlquilerLista, pisosDisponibles, 'alquiler', 'Piso');
-        pintarListaAsignarActivos(asignarActivosVentaLista, ventaDisponibles, 'venta', 'Dirección');
-        asignarActivosEstado.textContent = (pisosResp && pisosResp.success && ventaResp && ventaResp.success)
-          ? '' : 'No se pudo cargar alguna de las listas -- revisa tu conexión.';
-      });
-      return;
-    }
-    if(e.target.id === 'asignarActivosClose' || e.target.id === 'asignarActivosCancelar' || e.target === asignarActivosOverlay){
-      asignarActivosOverlay.classList.remove('show');
-      return;
-    }
-    if(e.target.id === 'asignarActivosGuardar'){
-      if(!asignarActivosLeadActual){ asignarActivosOverlay.classList.remove('show'); return; }
-      const seleccionados = [];
-      document.querySelectorAll('#asignarActivosAlquilerLista input:checked, #asignarActivosVentaLista input:checked').forEach(chk=>{
-        seleccionados.push({ tipo: chk.getAttribute('data-tipo'), nombre: chk.getAttribute('data-nombre') });
-      });
-      const btnGuardar = document.getElementById('asignarActivosGuardar');
-      const leadActual = asignarActivosLeadActual;
-      btnGuardar.disabled = true;
-      btnGuardar.textContent = 'Guardando...';
-      fetch(ASIGNAR_ACTIVOS_URL, {
-        method:'POST',
-        mode:'no-cors',
-        body: JSON.stringify({ action:'asignar_activos_lead', fecha: leadActual.fecha, telefono: leadActual.telefono, activos: JSON.stringify(seleccionados) })
-      }).then(()=>{
-        btnGuardar.disabled = false;
-        btnGuardar.textContent = 'Guardar';
-        const idx = cachedLeads.findIndex(l => l['Fecha'] === leadActual.fecha && String(l['Teléfono']) === String(leadActual.telefono));
-        if(idx !== -1) cachedLeads[idx]['Activos asignados'] = JSON.stringify(seleccionados);
-        asignarActivosOverlay.classList.remove('show');
-        renderLeads();
-      }).catch(()=>{
-        btnGuardar.disabled = false;
-        btnGuardar.textContent = 'Guardar';
-        alert('No se pudo guardar. Revisa tu conexión.');
-      });
-    }
-  });
-
   // ---- Reco detail modal ----
   const recoDetailOverlay = document.getElementById('recoDetailOverlay');
   const recoDetailTitle = document.getElementById('recoDetailTitle');
@@ -5264,34 +5065,11 @@
         const entrada = l['Entrada disponible'] || '';
         const presupuestoAlq = l['Presupuesto alquiler'] || '';
         const presupuestoCompra = l['Presupuesto compra'] || '';
-        // NUEVO (19 nov 2026): "Quién eres" del formulario de alquiler genérico —
-        // cuántas personas van a vivir + descripción libre de su situación laboral.
-        const personasConvivencia = l['Personas que convivirán'] || '';
-        const situacionLaboralDetalle = l['Situación laboral (detalle)'] || '';
-        // NUEVO (24 nov 2026): activos (pisos en alquiler o propiedades en venta,
-        // ambos creados desde PRE-VISITA) asignados a mano a este lead GENÉRICO.
-        // Se guardan como JSON en la columna "Activos asignados" de la hoja —
-        // nunca se confía en ningún parser de otro <script> del archivo, cada
-        // bloque hace su propio JSON.parse/escape, por si quedan en closures
-        // distintos (lección de la pestaña L de este mismo archivo).
-        let activosAsignados = [];
-        try{ activosAsignados = JSON.parse(l['Activos asignados'] || '[]') || []; }catch(e){ activosAsignados = []; }
-        if(!Array.isArray(activosAsignados)) activosAsignados = [];
         genericDetailsHtml = `
           <div class="lead-tags">
             <span class="lead-tag tag-generico-badge">🌐 GENÉRICO</span>
             <span class="lead-tag tag-generico-op">${tipoOp === 'Compra' ? '🔑 Compra' : '🏠 Alquiler'}</span>
-            ${zonas ? (function(){
-              // "Zonas interés" (19 nov 2026): con varias zonas elegidas, antes se
-              // metían TODAS en una sola etiqueta sin salto de línea y se salían
-              // de la tarjeta -- aquí se muestra un resumen corto y la lista
-              // completa se ve en un popup (data-zonas lleva el texto escapado a
-              // mano, sin depender de ningún "esc()" de otro alcance del archivo).
-              function escapeAttrLocal(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
-              const listaZonas = String(zonas).split(',').map(z => z.trim()).filter(Boolean);
-              const resumenZonas = listaZonas.length <= 1 ? escapeAttrLocal(zonas) : (escapeAttrLocal(listaZonas[0]) + ' +' + (listaZonas.length - 1) + ' más');
-              return `<button type="button" class="lead-tag tag-neutral tag-zonas-btn" data-zonas="${escapeAttrLocal(zonas)}">📍 ${resumenZonas}</button>`;
-            })() : ''}
+            ${zonas ? `<span class="lead-tag tag-neutral">📍 ${zonas}</span>` : ''}
             ${hab ? `<span class="lead-tag tag-neutral">🛏️ ${hab} hab.</span>` : ''}
             ${banos ? `<span class="lead-tag tag-neutral">🛁 ${banos} baño${String(banos) === '1' ? '' : 's'}</span>` : ''}
             ${m2 ? `<span class="lead-tag tag-neutral">📐 ${m2} m²</span>` : ''}
@@ -5304,25 +5082,6 @@
             ${tipoOp === 'Compra' && entrada ? `<span class="lead-tag tag-neutral">💰 Entrada: ${entrada}</span>` : ''}
             ${presupuestoAlq ? `<span class="lead-tag tag-ingresos">💶 Máx. alquiler: ${presupuestoAlq} €</span>` : ''}
             ${presupuestoCompra ? `<span class="lead-tag tag-ingresos">💶 Presupuesto: ${presupuestoCompra} €</span>` : ''}
-            ${personasConvivencia ? `<span class="lead-tag tag-ocupantes">👨‍👩‍👧 ${personasConvivencia} conviviendo</span>` : ''}
-            ${situacionLaboralDetalle ? (function(){
-              // Texto libre de hasta 500 caracteres ("Cuéntanos sobre vuestra
-              // situación laboral") -- nunca se pinta entero en la tarjeta, solo
-              // un adelanto; el texto completo se ve en el popup al hacer clic
-              // (mismo patrón que el popup de "Zonas de interés").
-              function escapeAttrLocal(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
-              const texto = String(situacionLaboralDetalle);
-              const adelanto = texto.length > 40 ? texto.slice(0, 40).trim() + '…' : texto;
-              return `<button type="button" class="lead-tag tag-neutral tag-texto-btn" data-titulo="💬 Situación laboral" data-texto="${escapeAttrLocal(texto)}">💬 ${escapeAttrLocal(adelanto)}</button>`;
-            })() : ''}
-            ${(function(){
-              function escapeAttrLocal(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
-              const chips = activosAsignados.map(a => {
-                const icono = a.tipo === 'venta' ? '💰' : '🏠';
-                return `<span class="lead-tag tag-activo-asignado">${icono} ${escapeAttrLocal(a.nombre || '')}</span>`;
-              }).join('');
-              return chips + `<button type="button" class="lead-tag tag-neutral tag-asignar-activos-btn" data-fecha="${escapeAttrLocal(l['Fecha'])}" data-telefono="${escapeAttrLocal(l['Teléfono'])}" data-asignados="${escapeAttrLocal(JSON.stringify(activosAsignados))}">📌 ${activosAsignados.length ? 'Editar activos' : 'Asignar activo(s)'}</button>`;
-            })()}
           </div>
         `;
       }
