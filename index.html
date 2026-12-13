@@ -615,8 +615,26 @@
   /* Leads de VALORACIÓN (formulario "Valora tu propiedad" de habiclic.com) */
   .tag-valoracion-badge{background:#e2231a;color:#fff;}
   .tag-meta-badge{background:#1877f2;color:#fff;margin-left:6px;}
-  .lead-card .valoracion-datos{font-size:12.5px;line-height:1.55;color:var(--text);white-space:pre-line;background:rgba(226,35,26,.06);border:1px solid rgba(226,35,26,.25);border-radius:10px;padding:10px 12px;margin-bottom:10px;}
-  .lead-card .valoracion-datos strong{display:block;margin-bottom:4px;}
+  .lead-card .valoracion-datos{font-size:12.5px;line-height:1.45;color:var(--text);margin-bottom:10px;display:flex;flex-direction:column;gap:8px;}
+  .val-next{border-radius:10px;padding:10px 12px;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:space-between;gap:8px;}
+  .val-next small{font-weight:600;font-size:11px;letter-spacing:.06em;text-transform:uppercase;opacity:.85;}
+  .val-next .nota{font-size:12px;font-weight:800;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.28);white-space:nowrap;}
+  .val-next.wa{background:#25d366;color:#fff;}
+  .val-next.call{background:#1f6fe0;color:#fff;}
+  .val-next.visit{background:linear-gradient(135deg,#e2231a,#ff7a1a);color:#fff;box-shadow:0 4px 14px rgba(226,35,26,.35);}
+  .val-next.other{background:#eef1f5;color:#334;}
+  .val-grp{border-radius:10px;padding:8px 11px;border:1px solid;}
+  .val-grp h5{margin:0 0 5px;font-size:11px;letter-spacing:.07em;text-transform:uppercase;font-weight:800;}
+  .val-row{display:flex;justify-content:space-between;gap:10px;padding:2px 0;border-top:1px dashed rgba(0,0,0,.07);}
+  .val-row:first-of-type{border-top:none;}
+  .val-row span{color:#6b7280;flex:0 0 auto;}
+  .val-row b{text-align:right;font-weight:700;word-break:break-word;}
+  .val-grp.precio{background:#fff7e0;border-color:#f3cf6b;} .val-grp.precio h5{color:#9a6b00;} .val-grp.precio b{color:#7a5300;}
+  .val-grp.inmueble{background:#eaf2ff;border-color:#a9c7f5;} .val-grp.inmueble h5{color:#1f5cb8;}
+  .val-grp.ocupa{background:#f3ecff;border-color:#c9b3f2;} .val-grp.ocupa h5{color:#6a3fc2;}
+  .val-grp.contacto{background:#e6f8f1;border-color:#9fdcc3;} .val-grp.contacto h5{color:#137a54;}
+  .val-grp.origen{background:#f1f2f4;border-color:#d6d9de;} .val-grp.origen h5{color:#5b6472;}
+  .val-row.dir b{color:#c0171a;}
   .tag-generico-op{background:#fff3df;color:#8a5a00;}
   .tag-activo-asignado{background:#e3eef7;color:#1f5c8b;}
   .tag-asignar-activos-btn{cursor:pointer;border:none;font-family:'Inter',sans-serif;}
@@ -5423,10 +5441,43 @@
       // (nunca se mete tal cual en innerHTML) y se muestra línea a línea.
       const esValoracion = String(l['Piso interés'] || '').trim().toUpperCase() === 'VALORACION';
       function escValoracion(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+      function pintarValoracion(notas, esc){
+        const GRUPOS = [
+          ['precio','💶 Valoración',['Estimación','Valor central','Precio ajustado €/m²']],
+          ['inmueble','🏠 Inmueble',['Operación','Tipo','Distrito','Dirección','Superficie (m²)','Año de construcción','Habitaciones','Baños','Planta','Ascensor','A pie de calle','Escaparates','Licencia','Salida de humos','Terraza','Estado','Extras']],
+          ['ocupa','🔑 Ocupación',['Ocupación','Renta del inquilino (€/mes)','Fin del contrato']],
+          ['contacto','👤 Contacto',['WhatsApp','Email','Idioma','Consentimiento RGPD']]
+        ];
+        const datos = {}, orden = [];
+        String(notas).split('\n').forEach(function(ln){
+          const i = ln.indexOf(':'); if (i < 1) return;
+          const k = ln.slice(0,i).trim(), v = ln.slice(i+1).trim(); if (!v) return;
+          if (!(k in datos)) orden.push(k); datos[k] = v;
+        });
+        const usados = {};
+        let html = '';
+        const paso = datos['Cómo prefiere seguir']; usados['Cómo prefiere seguir'] = 1;
+        if (paso) {
+          const p = paso.toLowerCase();
+          let cls = 'other', ico = '➡️', txt = esc(paso), nota = '';
+          if (p.indexOf('whatsapp') > -1) { cls='wa'; ico='💬'; txt='WhatsApp'; nota='Bien'; }
+          else if (p.indexOf('llamada') > -1) { cls='call'; ico='📞'; txt='Llamada'; nota='Muy bien'; }
+          else if (p.indexOf('visita') > -1) { cls='visit'; ico='🏠'; txt='Visita gratuita'; nota='¡Perfecto! ⭐'; }
+          html += `<div class="val-next ${cls}"><div><small>Cómo prefiere seguir</small><br>${ico} ${txt}</div>${nota ? `<span class="nota">${nota}</span>` : ''}</div>`;
+        }
+        function fila(k){ usados[k]=1; return `<div class="val-row${k==='Dirección'?' dir':''}"><span>${esc(k)}</span><b>${esc(datos[k])}</b></div>`; }
+        GRUPOS.forEach(function(g){
+          const filas = g[2].filter(function(k){ return k in datos; }).map(fila).join('');
+          if (filas) html += `<div class="val-grp ${g[0]}"><h5>${g[1]}</h5>${filas}</div>`;
+        });
+        const resto = orden.filter(function(k){ return !usados[k]; }).map(fila).join('');
+        if (resto) html += `<div class="val-grp origen"><h5>📣 Origen y otros</h5>${resto}</div>`;
+        return html;
+      }
       const esMeta = esValoracion && /Origen:\s*META/i.test(String(l['Notas'] || ''));
       const valoracionHtml = esValoracion ? `
         <div class="lead-tags"><span class="lead-tag tag-valoracion-badge">🏷️ VALORACIÓN</span>${esMeta ? '<span class="lead-tag tag-meta-badge">📣 META</span>' : ''}</div>
-        ${l['Notas'] ? `<div class="valoracion-datos"><strong>📋 Datos de la valoración</strong>${escValoracion(l['Notas'])}</div>` : ''}
+        ${l['Notas'] ? `<div class="valoracion-datos">${pintarValoracion(l['Notas'], escValoracion)}</div>` : ''}
       ` : '';
 
       card.innerHTML = `
