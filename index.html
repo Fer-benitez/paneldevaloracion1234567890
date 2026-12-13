@@ -614,6 +614,7 @@
   .tag-generico-badge{background:var(--navy-dark);color:#fff;}
   /* Leads de VALORACIÓN (formulario "Valora tu propiedad" de habiclic.com) */
   .tag-valoracion-badge{background:#e2231a;color:#fff;}
+  .tag-meta-badge{background:#1877f2;color:#fff;margin-left:6px;}
   .lead-card .valoracion-datos{font-size:12.5px;line-height:1.55;color:var(--text);white-space:pre-line;background:rgba(226,35,26,.06);border:1px solid rgba(226,35,26,.25);border-radius:10px;padding:10px 12px;margin-bottom:10px;}
   .lead-card .valoracion-datos strong{display:block;margin-bottom:4px;}
   .tag-generico-op{background:#fff3df;color:#8a5a00;}
@@ -5422,8 +5423,9 @@
       // (nunca se mete tal cual en innerHTML) y se muestra línea a línea.
       const esValoracion = String(l['Piso interés'] || '').trim().toUpperCase() === 'VALORACION';
       function escValoracion(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+      const esMeta = esValoracion && /Origen:\s*META/i.test(String(l['Notas'] || ''));
       const valoracionHtml = esValoracion ? `
-        <div class="lead-tags"><span class="lead-tag tag-valoracion-badge">🏷️ VALORACIÓN</span></div>
+        <div class="lead-tags"><span class="lead-tag tag-valoracion-badge">🏷️ VALORACIÓN</span>${esMeta ? '<span class="lead-tag tag-meta-badge">📣 META</span>' : ''}</div>
         ${l['Notas'] ? `<div class="valoracion-datos"><strong>📋 Datos de la valoración</strong>${escValoracion(l['Notas'])}</div>` : ''}
       ` : '';
 
