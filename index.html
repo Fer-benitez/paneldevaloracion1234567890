@@ -612,6 +612,10 @@
   .tag-pct-high{background:#fde6e6;color:#c23a3a;}
   .tag-neutral{background:#eef1f5;color:#64758a;}
   .tag-generico-badge{background:var(--navy-dark);color:#fff;}
+  /* Leads de VALORACIÓN (formulario "Valora tu propiedad" de habiclic.com) */
+  .tag-valoracion-badge{background:#e2231a;color:#fff;}
+  .lead-card .valoracion-datos{font-size:12.5px;line-height:1.55;color:var(--text);white-space:pre-line;background:rgba(226,35,26,.06);border:1px solid rgba(226,35,26,.25);border-radius:10px;padding:10px 12px;margin-bottom:10px;}
+  .lead-card .valoracion-datos strong{display:block;margin-bottom:4px;}
   .tag-generico-op{background:#fff3df;color:#8a5a00;}
   .tag-activo-asignado{background:#e3eef7;color:#1f5c8b;}
   .tag-asignar-activos-btn{cursor:pointer;border:none;font-family:'Inter',sans-serif;}
@@ -5411,6 +5415,18 @@
         `;
       }
 
+      // NUEVO (13 dic 2026): lead de VALORACIÓN, que llega solo desde el
+      // formulario "Valora tu propiedad" de habiclic.com con "Piso interés" =
+      // VALORACION y todos los datos del email en "Notas". Como ese texto lo
+      // escribe un visitante de la web, aquí se escapa SIEMPRE antes de pintarlo
+      // (nunca se mete tal cual en innerHTML) y se muestra línea a línea.
+      const esValoracion = String(l['Piso interés'] || '').trim().toUpperCase() === 'VALORACION';
+      function escValoracion(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+      const valoracionHtml = esValoracion ? `
+        <div class="lead-tags"><span class="lead-tag tag-valoracion-badge">🏷️ VALORACIÓN</span></div>
+        ${l['Notas'] ? `<div class="valoracion-datos"><strong>📋 Datos de la valoración</strong>${escValoracion(l['Notas'])}</div>` : ''}
+      ` : '';
+
       card.innerHTML = `
         <div class="lead-number">Lead #${numero || '—'}</div>
         <label class="lead-select-check"><input type="checkbox" class="lead-checkbox"> Seleccionar</label>
@@ -5419,12 +5435,13 @@
         <div class="meta">${l['Fecha'] ? formatDate(l['Fecha']) : '—'} · ${l['Teléfono'] || '—'}${!esGenerico && l['Piso interés'] ? ' · ' + l['Piso interés'] : ''}${l['Email'] ? ' · ' + l['Email'] : ''}</div>
         ${visitaHtml}
         ${l['Disponibilidad visita'] ? `<div class="meta">🗨️ Dijo que podía: ${l['Disponibilidad visita']}</div>` : ''}
+        ${valoracionHtml}
         ${genericDetailsHtml}
         ${perfilTagsHtml}
         ${l['Presentación'] ? `<div class="notes"><strong>Sobre ellos:</strong> ${l['Presentación']}</div>` : ''}
         ${l['Trabajo e ingresos'] ? `<div class="notes"><strong>Trabajo/ingresos:</strong> ${l['Trabajo e ingresos']}</div>` : ''}
         <div class="meta">${l['Consentimiento RGPD'] ? '✓ RGPD aceptado' + (l['Fecha consentimiento'] ? ' · ' + l['Fecha consentimiento'] : '') : '✕ RGPD no consta'}</div>
-        ${l['Notas'] ? `<div class="notes">${l['Notas']}</div>` : ''}
+        ${l['Notas'] && !esValoracion ? `<div class="notes">${l['Notas']}</div>` : ''}
         <div class="actions">
           ${waPhone ? `<a class="wa-link" href="https://wa.me/${waPhone}" target="_blank" rel="noopener">WhatsApp</a>` : ''}
           <button class="sema-toggle sema-verde ${sema==='verde'?'active-verde':''}">🟢 Habilitar</button>
