@@ -751,6 +751,8 @@
   }
 
   function applyEstadoCandidato(id, propiedad, estado){
+    var registro = null;
+    for(var ridx=0; ridx<CURRENT_LIST.length; ridx++){ if(CURRENT_LIST[ridx].id === id){ registro = CURRENT_LIST[ridx]; break; } }
     var next = CURRENT_LIST.map(function(c){
       if(c.id === id){
         var copy = {}; for(var k in c) copy[k] = c[k];
@@ -769,7 +771,11 @@
       fetch(SCRIPT_URL, {
         method: 'POST',
         mode: 'no-cors',
-        body: JSON.stringify({ tipo: 'estado_candidato', id: id, propiedad: propiedad, estado: estado, pass: ADMIN_PASSWORD })
+        body: JSON.stringify({
+          tipo: 'estado_candidato', id: id, propiedad: propiedad, estado: estado, pass: ADMIN_PASSWORD,
+          nombre: registro ? (registro.nombre_corto || registro.nombre || '') : '',
+          url: registro ? (registro.url || '') : ''
+        })
       });
     }catch(e){}
   }
