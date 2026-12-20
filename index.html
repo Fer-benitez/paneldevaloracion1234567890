@@ -6305,7 +6305,15 @@
     try{
       const res = await fetch(APPS_SCRIPT_URL_VENTA + '?tipo=colaboradores');
       const json = await res.json();
-      cachedColaboradores = (json && json.success) ? json.data : [];
+      const todos = (json && json.success) ? json.data : [];
+      // Esta hoja solo debe contener agencias/colaboradores externos de verdad
+      // (Ancor Investments y los que Fer vaya añadiendo aquí con el formulario
+      // "+ NUEVO COLABORADOR"), nunca nombres de clientes/leads sueltos. El
+      // formulario exige siempre un logo para poder guardar, así que cualquier
+      // fila sin logo es un dato suelto (p.ej. un nombre de cliente que acabó
+      // en esta hoja por error) y se descarta aquí para que no aparezca como
+      // colaborador ni en este listado ni como opción de origen.
+      cachedColaboradores = todos.filter(c => (c['Logo'] || '').toString().trim());
     } catch(err){ cachedColaboradores = []; }
     renderColaboradoresLista();
     renderOrigenBotonesColaboradores();
