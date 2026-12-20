@@ -1261,6 +1261,7 @@
   .seguimiento-badge{display:inline-block;font-size:11px;font-weight:700;padding:3px 9px;border-radius:9px;margin:2px 0 8px;background:#eef0f4;color:var(--navy-dark);}
   .seguimiento-badge.seg-esperando{background:#fff3d6;color:#8a5a00;}
   .seguimiento-badge.seg-en_proceso{background:#e3edfb;color:#1d4f91;}
+  .seguimiento-badge.seg-oferta{background:#fdeedb;color:#a8591a;}
   .seguimiento-badge.seg-descartado_lead,.seguimiento-badge.seg-oferta_otra{background:#fbeaea;color:var(--red);}
   .seguimiento-badge.seg-descartado_mio{background:#f3e9fb;color:#6a3c96;}
   .seguimiento-badge.seg-descartado_mutuo{background:#2a2a2a;color:#fff;}
@@ -2823,6 +2824,27 @@
       <button class="add-piso-btn" id="cerradaPorMiBtn" style="width:100%;margin:0;">🏆 La cerré yo</button>
       <button class="confirm-cancel" id="cerradaPorOtroBtn" style="width:100%;">La cerró otra persona</button>
       <button class="confirm-cancel" id="cerradaPorQuienCancelBtn" style="width:100%;background:transparent;border:none;color:var(--muted);">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- NUEVO (20 dic 2026): al marcar Vendida/Alquilada desde la propia tarjeta
+     de la propiedad (no desde un lead concreto), se pregunta quién fue el
+     cliente — eligiéndolo entre los leads que ya existían para ese piso, o
+     escribiéndolo a mano si no está en la lista. -->
+<div class="confirm-overlay" id="clienteVentaOverlay">
+  <div class="confirm-card">
+    <h3>¿Quién fue el cliente?</h3>
+    <p>Se guarda junto a la propiedad, para saber a quién se le vendió o alquiló.</p>
+    <div class="add-piso-field" style="text-align:left;">
+      <label style="margin-bottom:4px;">Elegir de los leads de este piso</label>
+      <select id="clienteVentaSelect" style="padding:8px 10px;font-size:13px;border:1.5px solid var(--border);border-radius:7px;margin-bottom:10px;"></select>
+      <label id="clienteVentaOtroLabel" style="margin-bottom:4px;display:none;">Nombre del cliente</label>
+      <input type="text" id="clienteVentaOtroInput" placeholder="Nombre del cliente" style="padding:8px 10px;font-size:13px;border:1.5px solid var(--border);border-radius:7px;display:none;">
+    </div>
+    <div class="confirm-actions" style="flex-direction:column;gap:8px;">
+      <button class="add-piso-btn" id="clienteVentaConfirmBtn" style="width:100%;margin:0;">Guardar</button>
+      <button class="confirm-cancel" id="clienteVentaCancelBtn" style="width:100%;background:transparent;border:none;color:var(--muted);">Omitir</button>
     </div>
   </div>
 </div>
@@ -6027,6 +6049,7 @@
     '': '— Sin estado —',
     'esperando': '⏳ Esperando respuesta',
     'en_proceso': '🔵 En proceso / negociando',
+    'oferta': '📨 Ofertó',
     'descartado_lead': '🚫 Descartado por el lead',
     'descartado_mio': '🔄 Descartado por mí — buscándole otra opción',
     'descartado_mutuo': '❌ Descartado por ambos — cerrado',
@@ -6077,6 +6100,50 @@
   cerradaPorQuienOverlay.addEventListener('click', (e)=>{ if(e.target === cerradaPorQuienOverlay) closeQuienCerroModal(); });
   cerradaPorMiBtn.addEventListener('click', ()=>{ const a = pendingQuienCerroAction; closeQuienCerroModal(); if(a) a(true); });
   cerradaPorOtroBtn.addEventListener('click', ()=>{ const a = pendingQuienCerroAction; closeQuienCerroModal(); if(a) a(false); });
+
+  // ---- "¿Quién fue el cliente?" -- paso siguiente al anterior, solo cuando
+  // se marca Vendida/Alquilada desde la propia tarjeta de la propiedad (no
+  // desde un lead concreto, que ya sabe quién es el cliente él mismo).
+  const clienteVentaOverlay = document.getElementById('clienteVentaOverlay');
+  const clienteVentaSelect = document.getElementById('clienteVentaSelect');
+  const clienteVentaOtroLabel = document.getElementById('clienteVentaOtroLabel');
+  const clienteVentaOtroInput = document.getElementById('clienteVentaOtroInput');
+  const clienteVentaConfirmBtn = document.getElementById('clienteVentaConfirmBtn');
+  const clienteVentaCancelBtn = document.getElementById('clienteVentaCancelBtn');
+  let pendingClienteVentaAction = null;
+  function openClienteVentaModal(p, onElegir){
+    pendingClienteVentaAction = onElegir;
+    const direccionPiso = (p && p['Dirección'] || '').trim();
+    const nombresLeads = [...new Set(
+      (typeof cachedLeadsVenta !== 'undefined' ? cachedLeadsVenta : [])
+        .filter(l => (l['Propiedad']||'').trim() === direccionPiso && (l['Nombre']||'').trim())
+        .map(l => l['Nombre'].trim())
+    )];
+    clienteVentaSelect.innerHTML = '<option value="">— Elegir —</option>'
+      + nombresLeads.map(n => `<option value="${escVenta(n)}">${escVenta(n)}</option>`).join('')
+      + '<option value="__otro__">Otro (escribir nombre)…</option>';
+    clienteVentaOtroInput.value = '';
+    clienteVentaOtroLabel.style.display = 'none';
+    clienteVentaOtroInput.style.display = 'none';
+    clienteVentaOverlay.classList.add('show');
+  }
+  function closeClienteVentaModal(){
+    pendingClienteVentaAction = null;
+    clienteVentaOverlay.classList.remove('show');
+  }
+  clienteVentaSelect.addEventListener('change', ()=>{
+    const esOtro = clienteVentaSelect.value === '__otro__';
+    clienteVentaOtroLabel.style.display = esOtro ? 'block' : 'none';
+    clienteVentaOtroInput.style.display = esOtro ? 'block' : 'none';
+  });
+  clienteVentaCancelBtn.addEventListener('click', ()=>{ const a = pendingClienteVentaAction; closeClienteVentaModal(); if(a) a(''); });
+  clienteVentaOverlay.addEventListener('click', (e)=>{ if(e.target === clienteVentaOverlay){ const a = pendingClienteVentaAction; closeClienteVentaModal(); if(a) a(''); } });
+  clienteVentaConfirmBtn.addEventListener('click', ()=>{
+    const a = pendingClienteVentaAction;
+    const valor = clienteVentaSelect.value === '__otro__' ? clienteVentaOtroInput.value.trim() : clienteVentaSelect.value;
+    closeClienteVentaModal();
+    if(a) a(valor || '');
+  });
 
   function openConfirmVenta(onConfirm, title, text){
     // Reutiliza el mismo popup de confirmación que el resto del panel.
@@ -7656,6 +7723,8 @@
           ? `<div class="venta-ribbon reservada">Reservada</div>`
           : '';
       const exitoBadge = esExito ? `<span class="venta-exito-badge">🏆 ${vendidaLabel} por Fer</span>` : '';
+      const clienteVentaTxt = (p['ClienteVenta'] || '').toString().trim();
+      const clienteVentaBadge = (estado === 'Vendida' && clienteVentaTxt) ? `<span class="venta-exito-badge" style="background:#1d4f91;">👤 ${escVenta(clienteVentaTxt)}</span>` : '';
       // Origen (uso interno, nunca en el mapa público): cinta naranja "APIALIA"
       // si es colaboración, o una estrellita verde si es propio de AG Núñez.
       const colaboracionVal = (p['Colaboracion'] || '').trim();
@@ -7721,6 +7790,7 @@
           ${fincaRegiaBadge}
           ${offMarketBadge}
           ${exitoBadge}
+          ${clienteVentaBadge}
           ${bajadaRibbon}
           ${precioTag}
         </div>
@@ -7884,7 +7954,9 @@
         btn.addEventListener('click', async ()=>{
           const nuevoEstado = btn.dataset.estado;
           if(nuevoEstado === 'Vendida'){
-            openQuienCerroModal(esAlquilerCard, (cerradaPorMi)=> guardarEstadoPropiedadVenta(p, nuevoEstado, cerradaPorMi));
+            openQuienCerroModal(esAlquilerCard, (cerradaPorMi)=>{
+              openClienteVentaModal(p, (clienteVenta)=> guardarEstadoPropiedadVenta(p, nuevoEstado, cerradaPorMi, clienteVenta));
+            });
           } else {
             await guardarEstadoPropiedadVenta(p, nuevoEstado);
           }
@@ -7920,13 +7992,15 @@
     });
   }
 
-  async function guardarEstadoPropiedadVenta(p, nuevoEstado, cerradaPorMi){
+  async function guardarEstadoPropiedadVenta(p, nuevoEstado, cerradaPorMi, clienteVenta){
     try{
       const payload = { action:'actualizar_estado_propiedad_venta', direccion: p['Dirección'], link: p['Link'], estado: nuevoEstado };
       if(typeof cerradaPorMi !== 'undefined') payload.cerradaPorMi = !!cerradaPorMi;
+      if(typeof clienteVenta !== 'undefined') payload.clienteVenta = clienteVenta || '';
       await fetch(APPS_SCRIPT_URL_VENTA, { method:'POST', mode:'no-cors', body: JSON.stringify(payload) });
       p['Estado'] = nuevoEstado;
       if(typeof cerradaPorMi !== 'undefined') p['CerradaPorMi'] = cerradaPorMi ? 'Sí' : '';
+      if(typeof clienteVenta !== 'undefined') p['ClienteVenta'] = clienteVenta || '';
       renderPropiedadesVentaCards();
       populateLvPropiedadSelect();
     } catch(err){ alert('No se pudo guardar. Revisa tu conexión.'); }
@@ -9350,6 +9424,9 @@
     let seguimientoNota = (l['SeguimientoNota'] || '').toString().trim();
     const seguimientoLabel = () => SEGUIMIENTO_ESTADOS[seguimientoEstado] || '';
     let esSuperContacto = (l['SuperContacto'] || '').trim() === 'Sí';
+    // NUEVO (20 dic 2026): oferta económica sobre la propiedad de este lead.
+    let ofertaCantidad = (l['OfertaCantidad'] || '').toString().trim();
+    let ofertaEstado = (l['OfertaEstado'] || '').toString().trim(); // '' | 'pendiente' | 'aceptada' | 'rechazada'
     card.innerHTML = `
       <button type="button" class="super-star-btn ${esSuperContacto ? 'active' : ''}" title="${esSuperContacto ? 'Quitar de Super Contactos' : 'Marcar como Super Contacto'}">${esSuperContacto ? '★' : '☆'}</button>
       <div class="visita-resumen">
@@ -9405,6 +9482,22 @@
         <label style="margin-bottom:4px;">Nota (lo que quieras dejar anotado)</label>
         <textarea class="seg-nota" rows="3" placeholder="Ej. Descartado por humedad. No quiere saber nada más, no insistir." style="padding:8px 10px;font-size:13px;border:1.5px solid var(--border);border-radius:7px;">${escVenta(seguimientoNota)}</textarea>
         <button type="button" class="seg-guardar edit-reco-btn" style="width:auto;padding:8px 12px;margin-top:8px;margin-bottom:0;font-size:12px;">Guardar seguimiento</button>
+        <div class="oferta-box" style="margin-top:10px;${seguimientoEstado==='oferta' ? '' : 'display:none;'}">
+          <label style="margin-bottom:4px;">Cantidad de la oferta</label>
+          <input type="text" class="oferta-cantidad" placeholder="Ej. 180.000€" value="${escVenta(ofertaCantidad)}" style="padding:8px 10px;font-size:13px;border:1.5px solid var(--border);border-radius:7px;margin-bottom:8px;">
+          <div>
+            <button type="button" class="oferta-guardar edit-reco-btn" style="width:auto;padding:8px 12px;margin-bottom:0;font-size:12px;">Guardar oferta</button>
+            <button type="button" class="oferta-doc-btn" disabled title="Próximamente" style="width:auto;padding:8px 12px;margin-bottom:0;margin-left:6px;font-size:12px;opacity:.55;cursor:not-allowed;background:#eee;border:1px solid var(--border);border-radius:7px;">📄 Crear documento de oferta</button>
+          </div>
+          <div class="oferta-resultado-box" style="margin-top:8px;${ofertaEstado==='pendiente' && ofertaCantidad ? '' : 'display:none;'}">
+            <button type="button" class="oferta-aceptada-btn edit-reco-btn" style="width:auto;padding:8px 12px;margin-bottom:0;font-size:12px;background:#1d7a3d;color:#fff;border-color:#1d7a3d;">✅ Aceptada</button>
+            <button type="button" class="oferta-rechazada-btn edit-reco-btn" style="width:auto;padding:8px 12px;margin-bottom:0;margin-left:6px;font-size:12px;background:#b23b3b;color:#fff;border-color:#b23b3b;">❌ Rechazada</button>
+          </div>
+          <div class="oferta-compra-box" style="margin-top:8px;${ofertaEstado==='aceptada' ? '' : 'display:none;'}">
+            <span style="display:block;font-size:12px;color:#1d7a3d;font-weight:700;margin-bottom:6px;">✅ Oferta aceptada${ofertaCantidad ? ' — ' + escVenta(ofertaCantidad) : ''} · propiedad en Reservada</span>
+            <button type="button" class="oferta-compra-btn edit-reco-btn" style="width:auto;padding:9px 14px;font-size:12.5px;background:#c9962b;color:#fff;border-color:#c9962b;">💰 ¡Compra! (marcar como vendida)</button>
+          </div>
+        </div>
       </div>
       ` : ''}
       <div class="actions" style="margin-top:8px;">
@@ -9468,6 +9561,84 @@
         } catch(err){ alert('No se pudo guardar. Revisa tu conexión.'); }
         btn.disabled = false;
         btn.textContent = 'Guardar seguimiento';
+      });
+
+      // NUEVO (20 dic 2026): flujo de oferta -- se muestra en cuanto el
+      // estado de seguimiento pasa a "Ofertó", se guarda la cantidad, y tras
+      // Aceptar/Rechazar se encadena con la propiedad (Reservada) y, si se
+      // confirma la compra, con el mismo paso de "¿quién cerró?" que ya usa
+      // la tarjeta de la propiedad.
+      const segEstadoSelect = card.querySelector('.seg-estado');
+      const ofertaBox = card.querySelector('.oferta-box');
+      segEstadoSelect.addEventListener('change', ()=>{
+        ofertaBox.style.display = segEstadoSelect.value === 'oferta' ? 'block' : 'none';
+      });
+
+      card.querySelector('.oferta-guardar').addEventListener('click', async (e)=>{
+        const btn = e.currentTarget;
+        const cantidad = card.querySelector('.oferta-cantidad').value.trim();
+        btn.disabled = true;
+        btn.textContent = 'Guardando...';
+        try{
+          await fetch(APPS_SCRIPT_URL_VENTA, { method:'POST', mode:'no-cors', body: JSON.stringify({ action:'actualizar_seguimiento_venta', fecha: l['Fecha'], telefono: l['Teléfono'], estado: 'oferta', nota: seguimientoNota }) });
+          await fetch(APPS_SCRIPT_URL_VENTA, { method:'POST', mode:'no-cors', body: JSON.stringify({ action:'actualizar_oferta_venta', fecha: l['Fecha'], telefono: l['Teléfono'], cantidad: cantidad, estado: 'pendiente' }) });
+          seguimientoEstado = 'oferta';
+          ofertaCantidad = cantidad;
+          ofertaEstado = 'pendiente';
+          l['SeguimientoEstado'] = 'oferta';
+          l['OfertaCantidad'] = cantidad;
+          l['OfertaEstado'] = 'pendiente';
+          updateCachedLeadVenta(l['Fecha'], l['Teléfono'], { 'SeguimientoEstado': 'oferta', 'OfertaCantidad': cantidad, 'OfertaEstado': 'pendiente' });
+          renderLeadsVenta();
+        } catch(err){ alert('No se pudo guardar. Revisa tu conexión.'); }
+        btn.disabled = false;
+        btn.textContent = 'Guardar oferta';
+      });
+
+      const ofertaAceptadaBtn = card.querySelector('.oferta-aceptada-btn');
+      if(ofertaAceptadaBtn) ofertaAceptadaBtn.addEventListener('click', async (e)=>{
+        const btn = e.currentTarget;
+        btn.disabled = true;
+        try{
+          const cantidad = card.querySelector('.oferta-cantidad').value.trim();
+          await fetch(APPS_SCRIPT_URL_VENTA, { method:'POST', mode:'no-cors', body: JSON.stringify({ action:'actualizar_oferta_venta', fecha: l['Fecha'], telefono: l['Teléfono'], cantidad: cantidad, estado: 'aceptada' }) });
+          l['OfertaCantidad'] = cantidad;
+          l['OfertaEstado'] = 'aceptada';
+          updateCachedLeadVenta(l['Fecha'], l['Teléfono'], { 'OfertaCantidad': cantidad, 'OfertaEstado': 'aceptada' });
+          if(propiedadLead){
+            await guardarEstadoPropiedadVenta(propiedadLead, 'Reservada');
+          }
+          renderLeadsVenta();
+        } catch(err){ alert('No se pudo guardar. Revisa tu conexión.'); }
+        btn.disabled = false;
+      });
+
+      const ofertaRechazadaBtn = card.querySelector('.oferta-rechazada-btn');
+      if(ofertaRechazadaBtn) ofertaRechazadaBtn.addEventListener('click', async (e)=>{
+        const btn = e.currentTarget;
+        btn.disabled = true;
+        try{
+          const cantidad = card.querySelector('.oferta-cantidad').value.trim();
+          const quiereContraoferta = confirm('¿El cliente quiere presentar una contraoferta?');
+          const nuevoEstadoOferta = quiereContraoferta ? 'pendiente' : 'rechazada';
+          await fetch(APPS_SCRIPT_URL_VENTA, { method:'POST', mode:'no-cors', body: JSON.stringify({ action:'actualizar_oferta_venta', fecha: l['Fecha'], telefono: l['Teléfono'], cantidad: cantidad, estado: nuevoEstadoOferta }) });
+          l['OfertaCantidad'] = cantidad;
+          l['OfertaEstado'] = nuevoEstadoOferta;
+          updateCachedLeadVenta(l['Fecha'], l['Teléfono'], { 'OfertaCantidad': cantidad, 'OfertaEstado': nuevoEstadoOferta });
+          if(quiereContraoferta){
+            alert('Apunta la nueva cantidad en "Cantidad de la oferta" y pulsa Guardar oferta.');
+          }
+          renderLeadsVenta();
+        } catch(err){ alert('No se pudo guardar. Revisa tu conexión.'); }
+        btn.disabled = false;
+      });
+
+      const ofertaCompraBtn = card.querySelector('.oferta-compra-btn');
+      if(ofertaCompraBtn) ofertaCompraBtn.addEventListener('click', ()=>{
+        if(!propiedadLead){ alert('No se encontró la propiedad vinculada a este lead.'); return; }
+        openQuienCerroModal(esAlquilerLead, (cerradaPorMi)=>{
+          guardarEstadoPropiedadVenta(propiedadLead, 'Vendida', cerradaPorMi, l['Nombre'] || '');
+        });
       });
     }
 
