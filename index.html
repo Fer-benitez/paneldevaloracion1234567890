@@ -1126,6 +1126,12 @@
   }
   .propiedad-venta-card.vendida img{filter:grayscale(0.5);opacity:0.75;}
   .propiedad-venta-card.vendida .body{opacity:0.85;}
+  /* Vendida/alquilada cerrada por Fer mismo: resaltado amarillo + insignia,
+     para que destaque como un éxito frente al resto de tarjetas vendidas. */
+  .propiedad-venta-card.cerrada-por-mi{box-shadow:0 0 0 3px #f5cf5c, 0 8px 20px -8px rgba(0,0,0,.35);}
+  .propiedad-venta-card.cerrada-por-mi img{filter:none !important;opacity:1 !important;}
+  .propiedad-venta-card.cerrada-por-mi .body{opacity:1 !important;}
+  .venta-exito-badge{position:absolute;bottom:10px;left:10px;z-index:2;display:inline-flex;align-items:center;gap:4px;background:linear-gradient(135deg,#f5cf5c,#c9962b);color:#1a1200;font:800 11px/1 'Inter',sans-serif;letter-spacing:.03em;padding:4px 9px;border-radius:999px;box-shadow:0 2px 6px rgba(0,0,0,.28);}
   .venta-photo-scrim{
     position:absolute;left:0;right:0;bottom:0;height:48%;
     background:linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.58) 100%);
@@ -2558,6 +2564,7 @@
           <option value="" selected>En venta/alquiler</option>
           <option value="reservado">Reservado</option>
           <option value="vendida">Vendido/alquilado</option>
+          <option value="exitos">🏆 Mis éxitos</option>
           <option value="todos">Todos</option>
         </select></label>
         <label>Zona<select id="pvFZona"><option value="">Todas</option></select></label>
@@ -2708,6 +2715,20 @@
     <div class="confirm-actions">
       <button class="confirm-cancel" id="confirmCancelBtn">Cancelar</button>
       <button class="confirm-delete" id="confirmDeleteBtn">Sí, eliminar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Al marcar una propiedad en venta/alquiler como Vendida/Alquilada: pregunta
+     si la cerró Fer o la cerró otra persona, antes de confirmar el cambio. -->
+<div class="confirm-overlay" id="cerradaPorQuienOverlay">
+  <div class="confirm-card">
+    <h3 id="cerradaPorQuienTitle">¿Quién cerró esta venta?</h3>
+    <p id="cerradaPorQuienText">Ya no podrás cambiarle el estado ni elegirla para leads — solo podrás eliminarla más adelante si quieres.</p>
+    <div class="confirm-actions" style="flex-direction:column;gap:8px;">
+      <button class="add-piso-btn" id="cerradaPorMiBtn" style="width:100%;margin:0;">🏆 La cerré yo</button>
+      <button class="confirm-cancel" id="cerradaPorOtroBtn" style="width:100%;">La cerró otra persona</button>
+      <button class="confirm-cancel" id="cerradaPorQuienCancelBtn" style="width:100%;background:transparent;border:none;color:var(--muted);">Cancelar</button>
     </div>
   </div>
 </div>
@@ -5867,6 +5888,30 @@
     if(isNaN(numero)) return raw;
     return numero.toLocaleString('es-ES') + '€';
   }
+  // ---- "¿Quién cerró esta venta/alquiler?" -- paso previo a marcar una
+  // propiedad como Vendida/Alquilada. Si la cerró Fer, se guarda y la tarjeta
+  // se resalta en amarillo y entra en el filtro "🏆 Mis éxitos"; si la cerró
+  // otra persona, se marca igual pero sin ese resaltado.
+  const cerradaPorQuienOverlay = document.getElementById('cerradaPorQuienOverlay');
+  const cerradaPorQuienTitle = document.getElementById('cerradaPorQuienTitle');
+  const cerradaPorMiBtn = document.getElementById('cerradaPorMiBtn');
+  const cerradaPorOtroBtn = document.getElementById('cerradaPorOtroBtn');
+  const cerradaPorQuienCancelBtn = document.getElementById('cerradaPorQuienCancelBtn');
+  let pendingQuienCerroAction = null;
+  function openQuienCerroModal(esAlquiler, onElegir){
+    pendingQuienCerroAction = onElegir;
+    cerradaPorQuienTitle.textContent = esAlquiler ? '¿Quién cerró este alquiler?' : '¿Quién cerró esta venta?';
+    cerradaPorQuienOverlay.classList.add('show');
+  }
+  function closeQuienCerroModal(){
+    pendingQuienCerroAction = null;
+    cerradaPorQuienOverlay.classList.remove('show');
+  }
+  cerradaPorQuienCancelBtn.addEventListener('click', closeQuienCerroModal);
+  cerradaPorQuienOverlay.addEventListener('click', (e)=>{ if(e.target === cerradaPorQuienOverlay) closeQuienCerroModal(); });
+  cerradaPorMiBtn.addEventListener('click', ()=>{ const a = pendingQuienCerroAction; closeQuienCerroModal(); if(a) a(true); });
+  cerradaPorOtroBtn.addEventListener('click', ()=>{ const a = pendingQuienCerroAction; closeQuienCerroModal(); if(a) a(false); });
+
   function openConfirmVenta(onConfirm, title, text){
     // Reutiliza el mismo popup de confirmación que el resto del panel.
     if(typeof openConfirm === 'function') return openConfirm(onConfirm, title, text);
@@ -7343,6 +7388,7 @@
       if(!isNaN(habSel) && !(((!isNaN(hab)?hab:0)) >= habSel)) return false;
       if(estadoSel === 'reservado' && estado !== 'Reservada') return false;
       if(estadoSel === 'vendida' && estado !== 'Vendida') return false;
+      if(estadoSel === 'exitos' && !(estado === 'Vendida' && String(p['CerradaPorMi']||'').trim() === 'Sí')) return false;
       if(estadoSel === '' && (estado === 'Reservada' || estado === 'Vendida')) return false;
       // 'todos' no filtra nada por estado: se ven disponibles, reservadas y vendidas juntas.
       return true;
@@ -7364,14 +7410,16 @@
       // El botón/cinta de "Vendida" dice "Vendido" en una venta y "Alquilado"
       // en un alquiler — y si Fer cambia la operación del activo, el texto
       // cambia solo porque se recalcula aquí cada vez que se pinta la tarjeta.
-      const vendidaLabel = esAlquilerCard ? 'Alquilado' : 'Vendido';
+      const vendidaLabel = esAlquilerCard ? 'Alquilada' : 'Vendida';
+      const esExito = estado === 'Vendida' && String(p['CerradaPorMi']||'').trim() === 'Sí';
       const card = document.createElement('div');
-      card.className = 'propiedad-venta-card' + (estado === 'Vendida' ? ' vendida' : '');
+      card.className = 'propiedad-venta-card' + (estado === 'Vendida' ? ' vendida' : '') + (esExito ? ' cerrada-por-mi' : '');
       const ribbon = estado === 'Vendida'
         ? `<div class="venta-ribbon vendida">${vendidaLabel}</div>`
         : estado === 'Reservada'
           ? `<div class="venta-ribbon reservada">Reservada</div>`
           : '';
+      const exitoBadge = esExito ? `<span class="venta-exito-badge">🏆 ${vendidaLabel} por ti</span>` : '';
       // Origen (uso interno, nunca en el mapa público): cinta naranja "APIALIA"
       // si es colaboración, o una estrellita verde si es propio de AG Núñez.
       const colaboracionVal = (p['Colaboracion'] || '').trim();
@@ -7436,6 +7484,7 @@
           ${origenBadge}
           ${fincaRegiaBadge}
           ${offMarketBadge}
+          ${exitoBadge}
           ${bajadaRibbon}
           ${precioTag}
         </div>
@@ -7599,11 +7648,7 @@
         btn.addEventListener('click', async ()=>{
           const nuevoEstado = btn.dataset.estado;
           if(nuevoEstado === 'Vendida'){
-            openConfirmVenta(
-              ()=> guardarEstadoPropiedadVenta(p, nuevoEstado),
-              '¿Marcar como vendida?',
-              'Ya no podrás cambiarle el estado ni elegirla para leads — solo podrás eliminarla más adelante si quieres.'
-            );
+            openQuienCerroModal(esAlquilerCard, (cerradaPorMi)=> guardarEstadoPropiedadVenta(p, nuevoEstado, cerradaPorMi));
           } else {
             await guardarEstadoPropiedadVenta(p, nuevoEstado);
           }
@@ -7639,13 +7684,13 @@
     });
   }
 
-  async function guardarEstadoPropiedadVenta(p, nuevoEstado){
+  async function guardarEstadoPropiedadVenta(p, nuevoEstado, cerradaPorMi){
     try{
-      await fetch(APPS_SCRIPT_URL_VENTA, {
-        method:'POST', mode:'no-cors',
-        body: JSON.stringify({ action:'actualizar_estado_propiedad_venta', direccion: p['Dirección'], link: p['Link'], estado: nuevoEstado })
-      });
+      const payload = { action:'actualizar_estado_propiedad_venta', direccion: p['Dirección'], link: p['Link'], estado: nuevoEstado };
+      if(typeof cerradaPorMi !== 'undefined') payload.cerradaPorMi = !!cerradaPorMi;
+      await fetch(APPS_SCRIPT_URL_VENTA, { method:'POST', mode:'no-cors', body: JSON.stringify(payload) });
       p['Estado'] = nuevoEstado;
+      if(typeof cerradaPorMi !== 'undefined') p['CerradaPorMi'] = cerradaPorMi ? 'Sí' : '';
       renderPropiedadesVentaCards();
       populateLvPropiedadSelect();
     } catch(err){ alert('No se pudo guardar. Revisa tu conexión.'); }
