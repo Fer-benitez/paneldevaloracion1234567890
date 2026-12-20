@@ -927,6 +927,24 @@
   .super-foto-placeholder{width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#f1e7c8;color:#9c7a1e;font-size:24px;margin-bottom:10px;}
   .super-foto-upload{font-size:11.5px;margin-bottom:10px;}
 
+  /* ---- Resumen de solo lectura de "Fase de investigación" (Super Contactos) ---- */
+  .inv-resumen-box{display:flex;flex-direction:column;gap:4px;margin-top:2px;}
+  .inv-resumen-fila{display:flex;align-items:flex-start;gap:7px;font-size:12.5px;color:var(--text,#333);line-height:1.35;}
+  .inv-resumen-icono{flex:none;width:18px;text-align:center;}
+
+  /* ---- Super Contactos: en pantallas de escritorio la tarjeta pasa de
+     larga/vertical (buena para el móvil) a una forma más rectangular -- foto
+     y clasificación a la izquierda, el resto de la ficha a la derecha --
+     para poder verla entera de un vistazo. En pantallas estrechas
+     (.super-card-left/.super-card-right son solo contenedores flex, sin
+     grid) se apilan solas porque no caben una junto a la otra. ---- */
+  .super-contacto-card{display:flex;flex-wrap:wrap;align-items:flex-start;gap:0 20px;}
+  .super-card-left{flex:0 0 170px;width:170px;}
+  .super-card-right{flex:1 1 320px;min-width:280px;}
+  @media (min-width:860px){
+    #superContactosGrid{grid-template-columns:repeat(auto-fit, minmax(620px, 1fr));}
+  }
+
   /* Secciones "post-it" plegables de la ficha de Super Contacto: un título
      pulsable (como una nota adhesiva) que al abrirse muestra el contenido y
      su propio botón Guardar independiente, en vez de un formulario largo
@@ -8100,6 +8118,51 @@
   // Leads Idealista (buildLeadVentaCard) y la ficha de Super Contactos
   // (buildSuperContactoCard) -- mismo HTML y mismo guardado para que los
   // datos de un lead sean consistentes se mire desde donde se mire. ----
+  const INV_CARACTERISTICAS_OPCIONES = ['Terraza','Parking','Interior','Exterior','Ático','Piso','Chalet','Piscina'];
+  const INV_CARACTERISTICAS_ICONOS = { 'Terraza':'🌿','Parking':'🚗','Interior':'🚪','Exterior':'🪟','Ático':'🏙️','Piso':'🏢','Chalet':'🏡','Piscina':'🏊' };
+  const INV_PARA_OPCIONES = [['Persona sola','🧍'],['Pareja','👫'],['Familia','👨‍👩‍👧'],['Inversión','💰']];
+  const INV_URGENCIA_OPCIONES = ['Más adelante','6 meses','3 meses','Inmediata'];
+  const INV_HIPOTECA_OPCIONES = [['En trámite',''],['Pre-aprobada',''],['Aprobada','⭐'],['Sin hipoteca','⭐']];
+
+  // Resumen de solo lectura de la Fase de investigación, con iconos -- se usa
+  // en la ficha de Super Contactos para no tener que abrir el formulario
+  // entero solo para VER lo que ya se respondió (el formulario de edición en
+  // sí sigue siendo exactamente el mismo que en Leads Idealista).
+  function buildInvResumenHTML(l){
+    const invBuscan = (l['InvBuscan'] || '').toString().trim();
+    const invM2 = (l['InvM2'] || '').toString().trim();
+    const invCaracteristicas = (l['InvCaracteristicas'] || '').toString().split('|').map(s=>s.trim()).filter(Boolean);
+    const invZonas = (l['InvZonas'] || '').toString().split('|').map(s=>s.trim()).filter(Boolean);
+    const invHabitaciones = (l['InvHabitaciones'] || '').toString().trim();
+    const invBanos = (l['InvBanos'] || '').toString().trim();
+    const invPara = (l['InvPara'] || '').toString().trim();
+    const invPrimeraVivienda = (l['InvPrimeraVivienda'] || '').toString().trim();
+    const invPresupuesto = (l['InvPresupuesto'] || '').toString().trim();
+    const invUrgencia = (l['InvUrgencia'] || '').toString().trim();
+    const invHipoteca = (l['InvHipoteca'] || '').toString().trim();
+
+    const hayDatos = !!(invBuscan || invM2 || invCaracteristicas.length || invZonas.length || invHabitaciones || invBanos || invPara || invPrimeraVivienda || invPresupuesto || invUrgencia || invHipoteca);
+    if(!hayDatos) return '';
+
+    const paraOp = INV_PARA_OPCIONES.find(op=>op[0]===invPara);
+    const hipotecaOp = INV_HIPOTECA_OPCIONES.find(op=>op[0]===invHipoteca);
+
+    const filas = [];
+    if(invBuscan) filas.push(['🔍', invBuscan]);
+    if(invZonas.length) filas.push(['📍', invZonasResumen(invZonas)]);
+    if(invHabitaciones) filas.push(['🛏️', invHabitaciones + (invHabitaciones==='1' ? ' habitación' : ' habitaciones')]);
+    if(invBanos) filas.push(['🛁', invBanos + (invBanos==='1' ? ' baño' : ' baños')]);
+    if(invM2) filas.push(['📐', invM2 + ' m²']);
+    if(invCaracteristicas.length) filas.push(['🏷️', invCaracteristicas.map(ch=>(INV_CARACTERISTICAS_ICONOS[ch]||'')+' '+ch).join(' · ')]);
+    if(invPara) filas.push([paraOp ? paraOp[1] : '👤', invPara]);
+    if(invPrimeraVivienda) filas.push(['🏠', invPrimeraVivienda === 'Sí' ? 'Primera vivienda' : 'No es primera vivienda']);
+    if(invPresupuesto) filas.push(['💶', invPresupuesto]);
+    if(invUrgencia) filas.push(['⏱️', invUrgencia]);
+    if(invHipoteca) filas.push([(hipotecaOp && hipotecaOp[1]) ? hipotecaOp[1] : '🏦', invHipoteca]);
+
+    return `<div class="inv-resumen-box">${filas.map(([icono, texto])=>`<div class="inv-resumen-fila"><span class="inv-resumen-icono">${icono}</span><span>${escVenta(texto)}</span></div>`).join('')}</div>`;
+  }
+
   function buildInvBoxFieldsHTML(l){
     const invBuscan = (l['InvBuscan'] || '').toString();
     const invPara = (l['InvPara'] || '').toString();
@@ -8112,11 +8175,6 @@
     const invZonas = (l['InvZonas'] || '').toString().split('|').map(s=>s.trim()).filter(Boolean);
     const invHabitaciones = (l['InvHabitaciones'] || '').toString();
     const invBanos = (l['InvBanos'] || '').toString();
-    const INV_CARACTERISTICAS_OPCIONES = ['Terraza','Parking','Interior','Exterior','Ático','Piso','Chalet','Piscina'];
-    const INV_CARACTERISTICAS_ICONOS = { 'Terraza':'🌿','Parking':'🚗','Interior':'🚪','Exterior':'🪟','Ático':'🏙️','Piso':'🏢','Chalet':'🏡','Piscina':'🏊' };
-    const INV_PARA_OPCIONES = [['Persona sola','🧍'],['Pareja','👫'],['Familia','👨‍👩‍👧'],['Inversión','💰']];
-    const INV_URGENCIA_OPCIONES = ['Más adelante','6 meses','3 meses','Inmediata'];
-    const INV_HIPOTECA_OPCIONES = [['En trámite',''],['Pre-aprobada',''],['Aprobada','⭐'],['Sin hipoteca','⭐']];
     return `
         <div class="add-piso-field" style="margin-bottom:8px;">
           <label style="margin-bottom:4px;">¿Qué están buscando idealmente?</label>
@@ -8212,11 +8270,18 @@
   // grupo al instante).
   function wireInvBox(card, l, onSaved){
     const invBox = card.querySelector('.inv-box');
-    const invToggleBtn = card.querySelector('.inv-toggle');
+    // '.inv-toggle' es el botón de siempre (Leads Idealista, y Super
+    // Contactos cuando todavía no hay nada respondido); '.inv-editar-btn' es
+    // el "✏️ Editar" que aparece en Super Contactos cuando ya hay un resumen
+    // impreso -- los dos abren el mismo formulario, y si hay un resumen se
+    // oculta mientras el formulario está abierto.
+    const invToggleBtn = card.querySelector('.inv-toggle, .inv-editar-btn');
+    const invResumenWrap = card.querySelector('.inv-resumen-wrap');
     if(invToggleBtn && invBox){
       invToggleBtn.addEventListener('click', ()=>{
         const showing = invBox.style.display !== 'none';
         invBox.style.display = showing ? 'none' : 'block';
+        if(invResumenWrap) invResumenWrap.style.display = showing ? 'flex' : 'none';
       });
     }
     // Características: multi-selección independiente (no excluyente, a diferencia
@@ -9473,73 +9538,88 @@
       </div>`;
     }
 
+    const invResumenHTML = buildInvResumenHTML(l);
+    const hayResumenInv = !!invResumenHTML;
+
     card.innerHTML = `
-      <div class="super-card-top">
-        <button type="button" class="super-star-btn active" title="Quitar de Super Contactos">★</button>
-        <div class="lead-number">${esAlquilerLead ? '🔑 Alquiler' : '€ Venta'} · ★ Super Contacto</div>
-      </div>
-      ${foto ? `<img class="super-foto" src="${escVenta(foto)}" alt="">` : `<div class="super-foto-placeholder">👤</div>`}
-      <div class="super-foto-upload">
-        <input type="file" class="super-foto-input" accept="image/*" style="display:none;">
-        <button type="button" class="edit-reco-btn super-foto-btn" style="width:auto;padding:5px 10px;margin-bottom:0;font-size:11.5px;">${foto ? 'Cambiar foto' : '+ Foto de perfil'}</button>
-        <span class="super-foto-status" style="margin-left:6px;color:var(--muted,#8a8a8a);"></span>
-      </div>
-
-      <div class="super-quien-box" style="margin:10px 0;">
-        <button type="button" class="super-quien-toggle" style="width:100%;display:flex;justify-content:space-between;align-items:center;text-align:left;padding:8px 10px;font-size:12.5px;font-weight:700;color:var(--navy-dark);border:1.5px solid var(--border);border-radius:9px;background:#fff;cursor:pointer;font-family:'Inter',sans-serif;">
-          <span>¿Quién es? <span class="super-quien-resumen" style="font-weight:400;color:var(--muted,#8a8a8a);">${quienEsSel.length ? escVenta(quienEsSel.join(', ')) : '— Sin clasificar —'}</span></span>
-          <span class="super-quien-chevron" style="color:var(--muted,#8a8a8a);">▾</span>
-        </button>
-        <div class="super-quien-panel" style="display:none;margin-top:8px;">
-          <div class="super-quien-chips">${superChipsHTML('chip-quien-select', SUPER_PERFIL_OPCIONES, quienEsSel, true)}</div>
+      <div class="super-card-left">
+        <div class="super-card-top">
+          <button type="button" class="super-star-btn active" title="Quitar de Super Contactos">★</button>
+          <div class="lead-number">${esAlquilerLead ? '🔑 Alquiler' : '€ Venta'} · ★ Super Contacto</div>
         </div>
-      </div>
-      ${(esFinalista || esInversor) ? `<div style="display:flex;gap:6px;margin-bottom:8px;">
-        ${esFinalista ? '<span style="display:inline-flex;align-items:center;gap:4px;background:#eef3fb;color:var(--navy-dark);border:1.5px solid var(--navy);border-radius:20px;padding:3px 10px;font-size:11.5px;font-weight:700;">🏁 Finalista</span>' : ''}
-        ${esInversor ? '<span style="display:inline-flex;align-items:center;gap:4px;background:#fdf6e8;color:#8a6d17;border:1.5px solid var(--gold);border-radius:20px;padding:3px 10px;font-size:11.5px;font-weight:700;">💰 Inversor</span>' : ''}
-      </div>` : ''}
-
-      <div class="name">${escVenta(l['Nombre'] || 'Sin nombre')}</div>
-      <div class="meta">${l['Fecha'] ? formatDateVenta(l['Fecha']) : '—'} · ${escVenta(l['Teléfono'] || '—')}${l['Propiedad'] ? ' · ' + escVenta(l['Propiedad']) : ''}</div>
-      ${l['Email'] ? `<div class="meta">✉️ ${escVenta(l['Email'])}</div>` : ''}
-      ${l['Mensaje'] ? `<div class="notes"><strong>Mensaje original:</strong> ${escVenta(l['Mensaje'])}</div>` : ''}
-
-      <button class="inv-toggle" type="button" style="margin-top:9px;background:transparent;border:none;color:var(--gold-dark);font-weight:700;font-size:12px;cursor:pointer;padding:0;font-family:'Inter',sans-serif;display:block;">🔍 Fase de investigación</button>
-      <div class="inv-box" style="margin-top:8px;display:none;">
-        ${buildInvBoxFieldsHTML(l)}
-        <button class="inv-guardar-btn edit-reco-btn" style="width:auto;padding:8px 14px;margin-top:8px;margin-bottom:0;font-size:12px;">Guardar respuestas</button>
-      </div>
-
-      ${(esFinalista || esInversor) ? `
-      <div class="activos-match-box" style="margin-top:10px;border:1.5px dashed var(--border);border-radius:10px;padding:10px;">
-        <div style="font-weight:700;font-size:12.5px;color:var(--navy-dark);margin-bottom:6px;">🏠 Activos que podrían interesarle</div>
-        ${activosCoincidentes.length === 0
-          ? `<p style="font-size:12px;color:var(--muted,#8a8a8a);margin:0;">Sin coincidencias con los activos actuales por ahora (revisa que tenga zona/presupuesto en la Fase de investigación).</p>`
-          : activosCoincidentes.map(p=>`
-            <div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--border);font-size:12.5px;">
-              <div><strong>${escVenta(p['Dirección']||'Sin dirección')}</strong>${p['Barrio'] ? ' · ' + escVenta(p['Barrio']) : ''}${p['Habitaciones'] ? ' · ' + escVenta(String(p['Habitaciones'])) + ' hab.' : ''}</div>
-              <div style="white-space:nowrap;font-weight:700;color:var(--navy-dark);">${escVenta(formatPrecioVenta(p['Precio']))}</div>
-            </div>`).join('')}
-      </div>` : ''}
-
-      ${postit('SuperNotas', 'purple', '📝 Anotaciones', `<textarea class="postit-textarea" rows="2" placeholder="Cualquier otra cosa que quieras recordar sobre este contacto...">${escVenta(notas)}</textarea>`, notas)}
-
-      <div class="super-visita-box" style="margin-top:10px;border:1.5px dashed var(--border);border-radius:10px;padding:10px;">
-        <div style="font-weight:700;font-size:12.5px;color:var(--navy-dark);margin-bottom:6px;">📅 Visita</div>
-        ${visitaDia ? `<div class="meta" style="margin-bottom:6px;">Agendada: <strong>${escVenta(visitaDia)}</strong>${visitaHora ? ' · ' + escVenta(visitaHora) : ''}</div>` : ''}
-        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-          <input type="date" class="super-visita-dia-input" value="${escVenta(visitaDia)}" style="padding:7px 9px;font-size:12.5px;border:1.5px solid var(--border);border-radius:7px;">
-          <input type="time" class="super-visita-hora-input" value="${escVenta(visitaHora)}" style="padding:7px 9px;font-size:12.5px;border:1.5px solid var(--border);border-radius:7px;max-width:100px;">
-          <button type="button" class="edit-reco-btn super-visita-guardar-btn" style="width:auto;padding:7px 12px;margin:0;font-size:12px;">Agendar visita</button>
-          <span class="super-visita-status" style="font-size:11.5px;color:var(--muted,#8a8a8a);"></span>
+        ${foto ? `<img class="super-foto" src="${escVenta(foto)}" alt="">` : `<div class="super-foto-placeholder">👤</div>`}
+        <div class="super-foto-upload">
+          <input type="file" class="super-foto-input" accept="image/*" style="display:none;">
+          <button type="button" class="edit-reco-btn super-foto-btn" style="width:auto;padding:5px 10px;margin-bottom:0;font-size:11.5px;">${foto ? 'Cambiar foto' : '+ Foto de perfil'}</button>
+          <span class="super-foto-status" style="margin-left:6px;color:var(--muted,#8a8a8a);"></span>
         </div>
-        <div class="meta" style="font-size:11px;margin-top:6px;">Se guarda en tu Google Calendar "${esAlquilerLead ? 'Fer – Agenda Operativa' : 'AG Núñez - Visitas de venta'}" y aparece aquí en 💜 morado, dentro de 📅 Calendario de visitas.</div>
+
+        <div class="super-quien-box" style="margin:10px 0;">
+          <button type="button" class="super-quien-toggle" style="width:100%;display:flex;justify-content:space-between;align-items:center;text-align:left;padding:8px 10px;font-size:12.5px;font-weight:700;color:var(--navy-dark);border:1.5px solid var(--border);border-radius:9px;background:#fff;cursor:pointer;font-family:'Inter',sans-serif;">
+            <span>¿Quién es? <span class="super-quien-resumen" style="font-weight:400;color:var(--muted,#8a8a8a);">${quienEsSel.length ? escVenta(quienEsSel.join(', ')) : '— Sin clasificar —'}</span></span>
+            <span class="super-quien-chevron" style="color:var(--muted,#8a8a8a);">▾</span>
+          </button>
+          <div class="super-quien-panel" style="display:none;margin-top:8px;">
+            <div class="super-quien-chips">${superChipsHTML('chip-quien-select', SUPER_PERFIL_OPCIONES, quienEsSel, true)}</div>
+          </div>
+        </div>
+        ${(esFinalista || esInversor) ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+          ${esFinalista ? '<span style="display:inline-flex;align-items:center;gap:4px;background:#eef3fb;color:var(--navy-dark);border:1.5px solid var(--navy);border-radius:20px;padding:3px 10px;font-size:11.5px;font-weight:700;">🏁 Finalista</span>' : ''}
+          ${esInversor ? '<span style="display:inline-flex;align-items:center;gap:4px;background:#fdf6e8;color:#8a6d17;border:1.5px solid var(--gold);border-radius:20px;padding:3px 10px;font-size:11.5px;font-weight:700;">💰 Inversor</span>' : ''}
+        </div>` : ''}
       </div>
 
-      <div class="actions" style="margin-top:10px;">
-        ${waPhone ? `<a class="wa-link" href="https://wa.me/${waPhone}" target="_blank" rel="noopener">WhatsApp</a>` : ''}
+      <div class="super-card-right">
+        <div class="name">${escVenta(l['Nombre'] || 'Sin nombre')}</div>
+        <div class="meta">${l['Fecha'] ? formatDateVenta(l['Fecha']) : '—'} · ${escVenta(l['Teléfono'] || '—')}${l['Propiedad'] ? ' · ' + escVenta(l['Propiedad']) : ''}</div>
+        ${l['Email'] ? `<div class="meta">✉️ ${escVenta(l['Email'])}</div>` : ''}
+        ${l['Mensaje'] ? `<div class="notes"><strong>Mensaje original:</strong> ${escVenta(l['Mensaje'])}</div>` : ''}
+
+        ${hayResumenInv ? `
+        <div class="inv-resumen-wrap" style="margin-top:9px;display:flex;flex-direction:column;gap:4px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-weight:700;font-size:12px;color:var(--gold-dark);font-family:'Inter',sans-serif;">🔍 Fase de investigación</span>
+            <button type="button" class="inv-editar-btn" style="background:transparent;border:none;color:var(--navy);font-weight:700;font-size:11.5px;cursor:pointer;padding:0;">✏️ Editar</button>
+          </div>
+          ${invResumenHTML}
+        </div>
+        ` : `<button class="inv-toggle" type="button" style="margin-top:9px;background:transparent;border:none;color:var(--gold-dark);font-weight:700;font-size:12px;cursor:pointer;padding:0;font-family:'Inter',sans-serif;display:block;">🔍 Fase de investigación</button>`}
+        <div class="inv-box" style="margin-top:8px;display:none;">
+          ${buildInvBoxFieldsHTML(l)}
+          <button class="inv-guardar-btn edit-reco-btn" style="width:auto;padding:8px 14px;margin-top:8px;margin-bottom:0;font-size:12px;">Guardar respuestas</button>
+        </div>
+
+        ${(esFinalista || esInversor) ? `
+        <div class="activos-match-box" style="margin-top:10px;border:1.5px dashed var(--border);border-radius:10px;padding:10px;">
+          <div style="font-weight:700;font-size:12.5px;color:var(--navy-dark);margin-bottom:6px;">🏠 Activos que podrían interesarle</div>
+          ${activosCoincidentes.length === 0
+            ? `<p style="font-size:12px;color:var(--muted,#8a8a8a);margin:0;">Sin coincidencias con los activos actuales por ahora (revisa que tenga zona/presupuesto en la Fase de investigación).</p>`
+            : activosCoincidentes.map(p=>`
+              <div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid var(--border);font-size:12.5px;">
+                <div><strong>${escVenta(p['Dirección']||'Sin dirección')}</strong>${p['Barrio'] ? ' · ' + escVenta(p['Barrio']) : ''}${p['Habitaciones'] ? ' · ' + escVenta(String(p['Habitaciones'])) + ' hab.' : ''}</div>
+                <div style="white-space:nowrap;font-weight:700;color:var(--navy-dark);">${escVenta(formatPrecioVenta(p['Precio']))}</div>
+              </div>`).join('')}
+        </div>` : ''}
+
+        ${postit('SuperNotas', 'purple', '📝 Anotaciones', `<textarea class="postit-textarea" rows="2" placeholder="Cualquier otra cosa que quieras recordar sobre este contacto...">${escVenta(notas)}</textarea>`, notas)}
+
+        <div class="super-visita-box" style="margin-top:10px;border:1.5px dashed var(--border);border-radius:10px;padding:10px;">
+          <div style="font-weight:700;font-size:12.5px;color:var(--navy-dark);margin-bottom:6px;">📅 Visita</div>
+          ${visitaDia ? `<div class="meta" style="margin-bottom:6px;">Agendada: <strong>${escVenta(visitaDia)}</strong>${visitaHora ? ' · ' + escVenta(visitaHora) : ''}</div>` : ''}
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <input type="date" class="super-visita-dia-input" value="${escVenta(visitaDia)}" style="padding:7px 9px;font-size:12.5px;border:1.5px solid var(--border);border-radius:7px;">
+            <input type="time" class="super-visita-hora-input" value="${escVenta(visitaHora)}" style="padding:7px 9px;font-size:12.5px;border:1.5px solid var(--border);border-radius:7px;max-width:100px;">
+            <button type="button" class="edit-reco-btn super-visita-guardar-btn" style="width:auto;padding:7px 12px;margin:0;font-size:12px;">Agendar visita</button>
+            <span class="super-visita-status" style="font-size:11.5px;color:var(--muted,#8a8a8a);"></span>
+          </div>
+          <div class="meta" style="font-size:11px;margin-top:6px;">Se guarda en tu Google Calendar "${esAlquilerLead ? 'Fer – Agenda Operativa' : 'AG Núñez - Visitas de venta'}" y aparece aquí en 💜 morado, dentro de 📅 Calendario de visitas.</div>
+        </div>
+
+        <div class="actions" style="margin-top:10px;">
+          ${waPhone ? `<a class="wa-link" href="https://wa.me/${waPhone}" target="_blank" rel="noopener">WhatsApp</a>` : ''}
+        </div>
+        ${l['Teléfono'] ? `<button class="trayectoria-btn edit-reco-btn" style="width:auto;padding:6px 12px;margin-top:8px;font-size:11.5px;">🧭 Ver trayectoria</button>` : ''}
       </div>
-      ${l['Teléfono'] ? `<button class="trayectoria-btn edit-reco-btn" style="width:auto;padding:6px 12px;margin-top:8px;font-size:11.5px;">🧭 Ver trayectoria</button>` : ''}
     `;
 
     wireInvBox(card, l, ()=> renderSuperContactos());
