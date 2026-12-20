@@ -2554,6 +2554,11 @@
         <button type="button" class="pv-finca-toggle" id="pvFiltroFincaBtn" data-finca-filtro="1" title="Finca Regia" aria-label="Filtrar solo Finca Regia" aria-pressed="false" hidden>👑 Finca Regia</button>
       </div>
       <div class="pv-datos-filtros" id="pvDatosFiltros" hidden>
+        <label>Estado<select id="pvFEstado">
+          <option value="" selected>En venta/alquiler</option>
+          <option value="reservado">Reservado</option>
+          <option value="vendida">Vendido/alquilado</option>
+        </select></label>
         <label>Zona<select id="pvFZona"><option value="">Todas</option></select></label>
         <label>Precio máx.<select id="pvFPrecio"><option value="">Sin límite</option></select></label>
         <label>Habitaciones<select id="pvFHab"><option value="">Cualquiera</option><option value="1">1 o más</option><option value="2">2 o más</option><option value="3">3 o más</option></select></label>
@@ -5976,12 +5981,13 @@
       renderPropiedadesVentaCards();
     });
   });
+  const pvFEstado = document.getElementById('pvFEstado');
   const pvFZona = document.getElementById('pvFZona');
   const pvFPrecio = document.getElementById('pvFPrecio');
   const pvFHab = document.getElementById('pvFHab');
   const pvFClear = document.getElementById('pvFClear');
-  [pvFZona, pvFPrecio, pvFHab].forEach(sel=>{ sel.addEventListener('change', renderPropiedadesVentaCards); });
-  pvFClear.addEventListener('click', ()=>{ pvFZona.value=''; pvFPrecio.value=''; pvFHab.value=''; renderPropiedadesVentaCards(); });
+  [pvFEstado, pvFZona, pvFPrecio, pvFHab].forEach(sel=>{ sel.addEventListener('change', renderPropiedadesVentaCards); });
+  pvFClear.addEventListener('click', ()=>{ pvFEstado.value=''; pvFZona.value=''; pvFPrecio.value=''; pvFHab.value=''; renderPropiedadesVentaCards(); });
 
   // ---- Filtro Finca Regia: toggle único, independiente del resto ----
   let pvFiltroSoloFincaRegia = false;
@@ -7319,6 +7325,7 @@
       emptyPropVenta.style.display = 'block';
       return;
     }
+    const estadoSel = pvFEstado.value;
     const zonaSel = pvFZona.value, precioSel = parseFloat(pvFPrecio.value), habSel = parseInt(pvFHab.value, 10);
     const visibles = cachedPropiedadesVenta.filter(p => {
       const operacion = (p['Operación']||'Venta').trim() || 'Venta';
@@ -7326,12 +7333,16 @@
       const zona = (p['Barrio']||'').trim();
       const precio = parseFloat(String(p['Precio']||'').replace(/[^\d.,]/g,'').replace(/\./g,'').replace(',','.'));
       const hab = parseInt(p['Habitaciones'], 10);
+      const estado = String(p['Estado']||'').trim();
       if(!pvFiltrosActivos.has(operacion)) return false;
       if(!pvSubfiltrosActivos.has(subtipo)) return false;
       if(pvFiltroSoloFincaRegia && !/^(s[ií]|true|1|x|yes)$/i.test((p['FincaRegia']||'').toString().trim())) return false;
       if(zonaSel && zona !== zonaSel) return false;
       if(!isNaN(precioSel) && !isNaN(precio) && precio > precioSel) return false;
       if(!isNaN(habSel) && !(((!isNaN(hab)?hab:0)) >= habSel)) return false;
+      if(estadoSel === 'reservado' && estado !== 'Reservada') return false;
+      if(estadoSel === 'vendida' && estado !== 'Vendida') return false;
+      if(estadoSel === '' && (estado === 'Reservada' || estado === 'Vendida')) return false;
       return true;
     });
     if(visibles.length === 0){
