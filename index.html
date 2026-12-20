@@ -2558,6 +2558,7 @@
           <option value="" selected>En venta/alquiler</option>
           <option value="reservado">Reservado</option>
           <option value="vendida">Vendido/alquilado</option>
+          <option value="todos">Todos</option>
         </select></label>
         <label>Zona<select id="pvFZona"><option value="">Todas</option></select></label>
         <label>Precio máx.<select id="pvFPrecio"><option value="">Sin límite</option></select></label>
@@ -7343,6 +7344,7 @@
       if(estadoSel === 'reservado' && estado !== 'Reservada') return false;
       if(estadoSel === 'vendida' && estado !== 'Vendida') return false;
       if(estadoSel === '' && (estado === 'Reservada' || estado === 'Vendida')) return false;
+      // 'todos' no filtra nada por estado: se ven disponibles, reservadas y vendidas juntas.
       return true;
     });
     if(visibles.length === 0){
@@ -7359,10 +7361,14 @@
       const gastosIbi = (p['GastosIbi'] || '').toString().trim();
       const tipoNegocio = (p['TipoNegocio'] || '').toString().trim();
       const estado = (p['Estado'] || '').trim(); // '' = Disponible, 'Reservada', 'Vendida'
+      // El botón/cinta de "Vendida" dice "Vendido" en una venta y "Alquilado"
+      // en un alquiler — y si Fer cambia la operación del activo, el texto
+      // cambia solo porque se recalcula aquí cada vez que se pinta la tarjeta.
+      const vendidaLabel = esAlquilerCard ? 'Alquilado' : 'Vendido';
       const card = document.createElement('div');
       card.className = 'propiedad-venta-card' + (estado === 'Vendida' ? ' vendida' : '');
       const ribbon = estado === 'Vendida'
-        ? `<div class="venta-ribbon vendida">Vendido</div>`
+        ? `<div class="venta-ribbon vendida">${vendidaLabel}</div>`
         : estado === 'Reservada'
           ? `<div class="venta-ribbon reservada">Reservada</div>`
           : '';
@@ -7385,7 +7391,7 @@
         <div class="estado-venta-group">
           <button class="estado-venta-btn ${estado === '' ? 'active-disponible' : ''}" data-estado="">Disponible</button>
           <button class="estado-venta-btn ${estado === 'Reservada' ? 'active-reservada' : ''}" data-estado="Reservada">Reservada</button>
-          <button class="estado-venta-btn" data-estado="Vendida">Vendida</button>
+          <button class="estado-venta-btn" data-estado="Vendida">${vendidaLabel}</button>
         </div>
       `;
       const precio = (p['Precio'] || '').toString().trim();
