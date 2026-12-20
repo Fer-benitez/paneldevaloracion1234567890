@@ -9522,6 +9522,7 @@
     const notas = (l['SuperNotas'] || '').toString();
     const visitaDia = (l['SuperVisitaDia'] || '').toString();
     const visitaHora = (l['SuperVisitaHora'] || '').toString();
+    const activoAsignado = (l['SuperActivoAsignado'] || '').toString().trim();
 
     // Las dos fichas especiales: Finalista (comprador/inquilino final) e
     // Inversor. Para estos dos perfiles se cruza lo que respondió en la fase
@@ -9550,6 +9551,7 @@
 
     const invResumenHTML = buildInvResumenHTML(l);
     const hayResumenInv = !!invResumenHTML;
+    const activoAsignadoObj = activoAsignado ? cachedPropiedadesVenta.find(p => (p['Dirección']||'').trim() === activoAsignado) : null;
 
     card.innerHTML = `
       <div class="super-card-left">
@@ -9610,6 +9612,27 @@
                 <div style="white-space:nowrap;font-weight:700;color:var(--navy-dark);">${escVenta(formatPrecioVenta(p['Precio']))}</div>
               </div>`).join('')}
         </div>` : ''}
+
+        <div class="activo-asignado-box" style="margin-top:10px;border:1.5px dashed var(--border);border-radius:10px;padding:10px;">
+          <div style="font-weight:700;font-size:12.5px;color:var(--navy-dark);margin-bottom:6px;">🏠 Activo asignado</div>
+          ${activoAsignadoObj
+            ? `<div class="meta" style="margin-bottom:6px;"><strong>${escVenta(activoAsignadoObj['Dirección']||'')}</strong>${activoAsignadoObj['Barrio'] ? ' · ' + escVenta(activoAsignadoObj['Barrio']) : ''}${activoAsignadoObj['Precio'] ? ' · ' + escVenta(formatPrecioVenta(activoAsignadoObj['Precio'])) : ''}</div>`
+            : (activoAsignado ? `<div class="meta" style="margin-bottom:6px;"><strong>${escVenta(activoAsignado)}</strong> <span style="color:var(--muted,#8a8a8a);">(ya no está en la lista de activos)</span></div>` : `<p style="font-size:12px;color:var(--muted,#8a8a8a);margin:0 0 6px;">Sin activo asignado todavía.</p>`)}
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <select class="super-activo-select" style="flex:1;min-width:160px;padding:7px 9px;font-size:12.5px;border:1.5px solid var(--border);border-radius:7px;">
+              <option value="">— Sin asignar —</option>
+              ${cachedPropiedadesVenta.map(p=>{
+                const dirP = (p['Dirección']||'').toString();
+                if(!dirP) return '';
+                const opP = (p['Operación'] || 'Venta').trim() || 'Venta';
+                const sel = dirP === activoAsignado ? ' selected' : '';
+                return `<option value="${escVenta(dirP)}"${sel}>${opP === 'Alquiler' ? '🔑' : '€'} ${escVenta(dirP)}${p['Barrio'] ? ' · ' + escVenta(p['Barrio']) : ''}</option>`;
+              }).join('')}
+            </select>
+            <button type="button" class="edit-reco-btn super-activo-guardar-btn" style="width:auto;padding:7px 12px;margin:0;font-size:12px;">Asignar</button>
+            <span class="super-activo-status" style="font-size:11.5px;color:var(--muted,#8a8a8a);"></span>
+          </div>
+        </div>
 
         ${postit('SuperNotas', 'purple', '📝 Anotaciones', `<textarea class="postit-textarea" rows="2" placeholder="Cualquier otra cosa que quieras recordar sobre este contacto...">${escVenta(notas)}</textarea>`, notas)}
 
@@ -9775,6 +9798,34 @@
         })
         .catch(()=>{ statusEl.textContent = 'No se pudo subir la foto (revisa tu conexión).'; });
     });
+
+    const activoAsignarBtn = card.querySelector('.super-activo-guardar-btn');
+    if(activoAsignarBtn){
+      activoAsignarBtn.addEventListener('click', async (e)=>{
+        const btn = e.currentTarget;
+        const statusEl = card.querySelector('.super-activo-status');
+        const nuevoActivo = card.querySelector('.super-activo-select').value;
+        btn.disabled = true;
+        statusEl.textContent = 'Guardando...';
+        try{
+          await fetch(APPS_SCRIPT_URL_VENTA, { method:'POST', mode:'no-cors', body: JSON.stringify({
+            action:'actualizar_super_contacto_venta', fecha: l['Fecha'], telefono: l['Teléfono'],
+            foto: (l['SuperFoto']||''),
+            quienEs: (l['SuperQuienEs']||''),
+            buscando: (l['SuperBuscando']||''),
+            interesa: (l['SuperInteresa']||''),
+            ofrecer: (l['SuperOfrecer']||''),
+            notas: (l['SuperNotas']||''),
+            activoAsignado: nuevoActivo
+          }) });
+          l['SuperActivoAsignado'] = nuevoActivo;
+          updateCachedLeadVenta(l['Fecha'], l['Teléfono'], { 'SuperActivoAsignado': nuevoActivo });
+          statusEl.textContent = '✓ Asignado';
+          setTimeout(()=> renderSuperContactos(), 900);
+        } catch(err){ statusEl.textContent = ''; alert('No se pudo asignar. Revisa tu conexión.'); }
+        btn.disabled = false;
+      });
+    }
 
     card.querySelector('.super-visita-guardar-btn').addEventListener('click', async (e)=>{
       const btn = e.currentTarget;
