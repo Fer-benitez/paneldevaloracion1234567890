@@ -565,6 +565,17 @@
     cursor:pointer;z-index:2;
   }
 
+  /* Plano de la vivienda (mismo patrón visual que el preview del vídeo) */
+  .pv-plano-preview{margin-top:10px;}
+  .pv-plano-preview:empty{display:none;}
+  .pv-plano-box{position:relative;display:inline-block;max-width:260px;}
+  .pv-plano-box img{width:100%;max-height:220px;object-fit:contain;border-radius:10px;background:#fff;border:1.5px solid var(--border);display:block;}
+  .pv-plano-box .remove-x{
+    position:absolute;top:6px;right:6px;width:22px;height:22px;border-radius:50%;
+    background:rgba(31,45,58,0.75);color:#fff;font-size:12px;line-height:22px;text-align:center;
+    cursor:pointer;z-index:2;
+  }
+
   .leads-columns{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
   .leads-column-title{
     display:flex;align-items:center;gap:9px;font-family:'Montserrat',sans-serif;font-weight:700;
@@ -2389,6 +2400,24 @@
           <textarea id="pvDescripcionRu" data-lang-field="pvDescripcion" data-lang="ru" rows="3" placeholder="Русский: планировка, состояние, ориентация..." hidden></textarea>
           <button type="button" id="pvMejorarDescBtn" class="edit-reco-btn" style="width:auto;padding:8px 14px;margin-top:8px;font-size:12.5px;">✨ Corregir español y traducir a EN/DE/FR/RU</button>
           <div class="paste-status" id="pvMejorarDescStatus"></div>
+        </div>
+      </div>
+
+      <div class="form-isla form-isla-green">
+        <div class="form-isla-header">📐 PLANO DE LA VIVIENDA <span class="form-isla-sub">(opcional — solo se muestra en el mapa si subes una imagen)</span></div>
+        <div class="add-piso-row">
+          <div class="add-piso-field">
+            <label>Imagen del plano</label>
+            <input type="file" id="pvPlano" accept="image/*">
+            <p style="font-size:11.5px;color:var(--muted,#8a8a8a);margin:6px 0 0;">Intenta usar siempre un plano con el mismo estilo (el tipo HabiClic) para que quede uniforme en todas las fichas.</p>
+            <div id="pvPlanoStatus" class="piso-upload-status"></div>
+            <div class="pv-plano-preview" id="pvPlanoPreview"></div>
+          </div>
+        </div>
+        <div class="add-piso-row">
+          <div class="add-piso-field"><label>m² del plano (opcional)</label><input type="text" id="pvPlanoM2" placeholder="Ej. 85"></div>
+          <div class="add-piso-field"><label>Habitaciones (opcional)</label><input type="text" id="pvPlanoHabitaciones" placeholder="Ej. 3"></div>
+          <div class="add-piso-field"><label>Baños (opcional)</label><input type="text" id="pvPlanoBanos" placeholder="Ej. 2"></div>
         </div>
       </div>
 
@@ -6090,6 +6119,10 @@
   const pvVideo = document.getElementById('pvVideo');
   const pvVideoStatus = document.getElementById('pvVideoStatus');
   const pvVideoPreview = document.getElementById('pvVideoPreview');
+  const pvPlano = document.getElementById('pvPlano');
+  const pvPlanoM2 = document.getElementById('pvPlanoM2');
+  const pvPlanoHabitaciones = document.getElementById('pvPlanoHabitaciones');
+  const pvPlanoBanos = document.getElementById('pvPlanoBanos');
   const pvLink = document.getElementById('pvLink');
   const pvRefCatastral = document.getElementById('pvRefCatastral');
   const pvPrecio = document.getElementById('pvPrecio');
@@ -7027,6 +7060,57 @@
       .finally(()=>{ pvVideo.value = ''; });
   });
 
+  // ---- Plano de la vivienda: una sola imagen, subida a Cloudinary (igual
+  // patrón que el vídeo) -- a petición de Fer (20 dic 2026). Solo si se ha
+  // subido se muestra en el mapa un botón "Planos" en la ficha pública.
+  let uploadedPropVentaPlanoUrl = '';
+  const pvPlanoPreview = document.getElementById('pvPlanoPreview');
+  const pvPlanoStatus = document.getElementById('pvPlanoStatus');
+
+  function renderPvPlanoPreview(){
+    if(!uploadedPropVentaPlanoUrl){ pvPlanoPreview.innerHTML = ''; return; }
+    pvPlanoPreview.innerHTML = `
+      <div class="pv-plano-box">
+        <img src="${uploadedPropVentaPlanoUrl}" alt="Plano de la vivienda">
+        <div class="remove-x" title="Quitar plano">✕</div>
+      </div>
+    `;
+    pvPlanoPreview.querySelector('.remove-x').addEventListener('click', ()=>{
+      uploadedPropVentaPlanoUrl = '';
+      renderPvPlanoPreview();
+      pvPlanoStatus.textContent = '';
+      pvPlanoStatus.className = 'piso-upload-status';
+    });
+  }
+
+  pvPlano.addEventListener('change', ()=>{
+    const file = pvPlano.files && pvPlano.files[0];
+    if(!file) return;
+    pvPlanoStatus.textContent = 'Subiendo plano...';
+    pvPlanoStatus.className = 'piso-upload-status';
+    const fd = new FormData();
+    fd.append('file', file);
+    fd.append('upload_preset', 'documentos_alquiler');
+    fetch('https://api.cloudinary.com/v1_1/do9fo5gg/auto/upload', { method:'POST', body: fd })
+      .then(res=> res.json())
+      .then(data=>{
+        if(data.secure_url){
+          uploadedPropVentaPlanoUrl = data.secure_url;
+          renderPvPlanoPreview();
+          pvPlanoStatus.textContent = 'Plano subido ✓';
+          pvPlanoStatus.className = 'piso-upload-status ok';
+        } else {
+          pvPlanoStatus.textContent = 'Error al subir el plano.';
+          pvPlanoStatus.className = 'piso-upload-status error';
+        }
+      })
+      .catch(()=>{
+        pvPlanoStatus.textContent = 'Error al subir el plano.';
+        pvPlanoStatus.className = 'piso-upload-status error';
+      })
+      .finally(()=>{ pvPlano.value = ''; });
+  });
+
   pvDireccion.addEventListener('input', checkAddPropVentaReady);
   pvDireccion.addEventListener('input', actualizarPvTransporteDireccion);
   function checkAddPropVentaReady(){
@@ -7186,6 +7270,11 @@
     pvVideo.value = '';
     renderPvVideoPreview();
     pvVideoStatus.textContent = ''; pvVideoStatus.className = 'piso-upload-status';
+    uploadedPropVentaPlanoUrl = '';
+    pvPlano.value = '';
+    renderPvPlanoPreview();
+    pvPlanoStatus.textContent = ''; pvPlanoStatus.className = 'piso-upload-status';
+    pvPlanoM2.value = ''; pvPlanoHabitaciones.value = ''; pvPlanoBanos.value = '';
     pvLat.value = ''; pvLng.value = '';
     pvLatLngTxt.textContent = 'Sin ubicación seleccionada.';
     pvBuscarTexto.value = ''; mostrarPvBuscarEstado('');
@@ -7279,6 +7368,14 @@
     renderPvVideoPreview();
     pvVideoStatus.textContent = uploadedPropVentaVideoUrl ? 'Vídeo ya guardado — quítalo o sube otro para sustituirlo' : '';
     pvVideoStatus.className = 'piso-upload-status ok';
+
+    uploadedPropVentaPlanoUrl = (p['Plano'] || '').toString().trim();
+    renderPvPlanoPreview();
+    pvPlanoStatus.textContent = uploadedPropVentaPlanoUrl ? 'Plano ya guardado — quítalo o sube otro para sustituirlo' : '';
+    pvPlanoStatus.className = 'piso-upload-status ok';
+    pvPlanoM2.value = p['PlanoM2'] || '';
+    pvPlanoHabitaciones.value = p['PlanoHabitaciones'] || '';
+    pvPlanoBanos.value = p['PlanoBanos'] || '';
 
     if(ubicacionValida(p['Lat'], p['Lng'])){
       const latN = parseFloat(p['Lat']), lngN = parseFloat(p['Lng']);
@@ -7380,6 +7477,8 @@
         imagen: uploadedPropVentaImageUrls[0],
         fotos: uploadedPropVentaImageUrls.join('|'),
         video: uploadedPropVentaVideoUrl,
+        plano: uploadedPropVentaPlanoUrl,
+        planoM2: pvPlanoM2.value.trim(), planoHabitaciones: pvPlanoHabitaciones.value.trim(), planoBanos: pvPlanoBanos.value.trim(),
         link: link, precio: precio,
         barrio: barrio, metros: metros, habitaciones: habitaciones, descripcion: descripcion,
         descripcionEn: descripcionEn, descripcionDe: descripcionDe, descripcionFr: descripcionFr, descripcionRu: descripcionRu,
