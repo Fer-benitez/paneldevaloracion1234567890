@@ -633,6 +633,7 @@
   .val-next.wa{background:#25d366;color:#fff;}
   .val-next.call{background:#1f6fe0;color:#fff;}
   .val-next.visit{background:linear-gradient(135deg,#e2231a,#ff7a1a);color:#fff;box-shadow:0 4px 14px rgba(226,35,26,.35);}
+  .val-next .cuando{display:block;margin-top:6px;font-size:13px;font-weight:700;background:rgba(0,0,0,.16);border-radius:8px;padding:6px 9px;line-height:1.35}
   .val-next.other{background:#eef1f5;color:#334;}
   .val-grp{border-radius:10px;padding:8px 11px;border:1px solid;}
   .val-grp h5{margin:0 0 5px;font-size:11px;letter-spacing:.07em;text-transform:uppercase;font-weight:800;}
@@ -5745,13 +5746,16 @@
         const usados = {};
         let html = '';
         const paso = datos['Cómo prefiere seguir']; usados['Cómo prefiere seguir'] = 1;
+        const franja = datos['Franja para la llamada'], fechas = datos['Fechas para la visita'];
+        usados['Franja para la llamada'] = 1; usados['Fechas para la visita'] = 1;
         if (paso) {
           const p = paso.toLowerCase();
           let cls = 'other', ico = '➡️', txt = esc(paso), nota = '';
           if (p.indexOf('whatsapp') > -1) { cls='wa'; ico='💬'; txt='WhatsApp'; nota='Bien'; }
           else if (p.indexOf('llamada') > -1) { cls='call'; ico='📞'; txt='Llamada'; nota='Muy bien'; }
           else if (p.indexOf('visita') > -1) { cls='visit'; ico='🏠'; txt='Visita gratuita'; nota='¡Perfecto! ⭐'; }
-          html += `<div class="val-next ${cls}"><div><small>Cómo prefiere seguir</small><br>${ico} ${txt}</div>${nota ? `<span class="nota">${nota}</span>` : ''}</div>`;
+          const cuando = (cls === 'call' && franja) ? `🕒 ${esc(franja)}` : (cls === 'visit' && fechas) ? `📅 ${esc(fechas)}` : '';
+          html += `<div class="val-next ${cls}"><div><small>Cómo prefiere seguir</small><br>${ico} ${txt}${cuando ? `<span class="cuando">${cuando}</span>` : ''}</div>${nota ? `<span class="nota">${nota}</span>` : ''}</div>`;
         }
         function fila(k){ usados[k]=1; return `<div class="val-row${k==='Dirección'?' dir':''}"><span>${esc(k)}</span><b>${esc(datos[k])}</b></div>`; }
         GRUPOS.forEach(function(g){
