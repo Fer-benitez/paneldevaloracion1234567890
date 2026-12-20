@@ -705,7 +705,8 @@
     font-family:'Inter',sans-serif;min-width:220px;
   }
   .lead-search-input:focus{outline:none;border-color:var(--navy);}
-  .leads-stats-bar{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px;}
+  .leads-stats-bar{display:flex;flex-direction:column;gap:10px;margin-bottom:16px;}
+  .leads-stats-row{display:flex;flex-wrap:wrap;gap:10px;}
   .leads-stat-pill{
     display:inline-flex;align-items:center;gap:5px;background:var(--white);border:1.5px solid var(--border);
     color:var(--navy-dark);font-weight:700;font-size:13px;padding:7px 14px;border-radius:999px;
@@ -5344,28 +5345,81 @@
     return true;
   }
 
-  // ---- Resumen de leads totales y por piso/localidad ----
+  // ---- Resumen de leads totales y por piso/localidad, ordenados por actividad ----
+  // NUEVO (20 dic 2026): en vez de un orden alfabético fijo, las "píldoras" de
+  // piso/localidad se reparten en 3 líneas según cuándo llegó su lead MÁS
+  // RECIENTE (su "Fecha" de alta): esta semana / semana pasada / el resto.
+  // Dentro de cada línea se mantiene el orden alfabético de siempre.
   const leadsStatsBar = document.getElementById('leadsStatsBar');
+
+  // Lunes a las 00:00 de "hoy + offsetSemanas semanas" (offset 0 = esta
+  // semana, -1 = la semana pasada), para no depender de getDay() con
+  // domingo=0 directamente en las comparaciones de abajo.
+  function inicioSemanaLunes(d, offsetSemanas){
+    const date = new Date(d);
+    date.setHours(0,0,0,0);
+    const dia = date.getDay(); // 0=domingo..6=sábado
+    const diffALunes = (dia === 0 ? -6 : 1 - dia);
+    date.setDate(date.getDate() + diffALunes + (offsetSemanas || 0) * 7);
+    return date;
+  }
+  function parsearFechaLead(valor){
+    if(!valor) return null;
+    const d = new Date(valor);
+    return isNaN(d.getTime()) ? null : d;
+  }
+
   function renderLeadsStats(){
     const total = cachedLeads.length;
     const counts = {};
+    const ultimaFechaPorPiso = {}; // piso -> fecha más reciente entre sus leads
     let sinPiso = 0;
+    let sinPisoUltimaFecha = null;
     cachedLeads.forEach(l=>{
       const piso = canonicalPiso(l);
-      if(!piso){ sinPiso++; return; }
+      const fecha = parsearFechaLead(l['Fecha']);
+      if(!piso){
+        sinPiso++;
+        if(fecha && (!sinPisoUltimaFecha || fecha > sinPisoUltimaFecha)) sinPisoUltimaFecha = fecha;
+        return;
+      }
       counts[piso] = (counts[piso] || 0) + 1;
+      if(fecha && (!ultimaFechaPorPiso[piso] || fecha > ultimaFechaPorPiso[piso])) ultimaFechaPorPiso[piso] = fecha;
     });
     const pisos = Object.keys(counts).sort((a,b)=> a.localeCompare(b, 'es'));
 
-    let html = `<span class="leads-stat-pill leads-stat-total">Total leads: <span class="leads-stat-count">${total}</span></span>`;
-    pisos.forEach(p=>{
-      const active = currentLeadPiso === p;
-      html += `<button type="button" class="leads-stat-pill${active ? ' leads-stat-active' : ''}" data-piso="${p}">${p}: <span class="leads-stat-count">${counts[p]}</span></button>`;
-    });
-    if(sinPiso > 0){
-      html += `<span class="leads-stat-pill leads-stat-empty">Sin piso indicado: <span class="leads-stat-count">${sinPiso}</span></span>`;
+    const ahora = new Date();
+    const inicioEstaSemana = inicioSemanaLunes(ahora, 0);
+    const inicioSemanaPasada = inicioSemanaLunes(ahora, -1);
+    function bucketDe(fecha){
+      if(!fecha) return 'resto';
+      if(fecha >= inicioEstaSemana) return 'esta';
+      if(fecha >= inicioSemanaPasada) return 'pasada';
+      return 'resto';
     }
-    leadsStatsBar.innerHTML = html;
+
+    const filas = { esta: [], pasada: [], resto: [] };
+    pisos.forEach(p=> filas[bucketDe(ultimaFechaPorPiso[p])].push(p));
+    if(sinPiso > 0) filas[bucketDe(sinPisoUltimaFecha)].push('__sinpiso__');
+
+    function pillPiso(p){
+      const active = currentLeadPiso === p;
+      return `<button type="button" class="leads-stat-pill${active ? ' leads-stat-active' : ''}" data-piso="${p}">${p}: <span class="leads-stat-count">${counts[p]}</span></button>`;
+    }
+    const sinPisoPill = `<span class="leads-stat-pill leads-stat-empty">Sin piso indicado: <span class="leads-stat-count">${sinPiso}</span></span>`;
+
+    function filaHtml(nombres, incluyeTotal){
+      let contenido = incluyeTotal ? `<span class="leads-stat-pill leads-stat-total">Total leads: <span class="leads-stat-count">${total}</span></span>` : '';
+      nombres.forEach(p=> contenido += (p === '__sinpiso__') ? sinPisoPill : pillPiso(p));
+      return contenido;
+    }
+
+    const filasHtml = [
+      filaHtml(filas.esta, true),
+      filaHtml(filas.pasada, false),
+      filaHtml(filas.resto, false)
+    ].filter(f => f.trim() !== '');
+    leadsStatsBar.innerHTML = filasHtml.map(f => `<div class="leads-stats-row">${f}</div>`).join('');
 
     leadsStatsBar.querySelectorAll('[data-piso]').forEach(btn=>{
       btn.addEventListener('click', ()=>{
