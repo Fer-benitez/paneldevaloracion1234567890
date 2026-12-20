@@ -2240,6 +2240,12 @@
     </div>
     <div class="add-piso-card" id="addPropVentaCard" style="display:none;">
       <div class="add-piso-field" style="margin-bottom:14px;">
+        <label>Rellenar con un reconocimiento <span style="color:var(--muted);font-weight:400;text-transform:none;">(opcional — toma los datos y las fotos ya tomados en una visita de Reconocimiento)</span></label>
+        <select id="pvDesdeRecoSelect">
+          <option value="">— Ninguno, rellenar a mano —</option>
+        </select>
+      </div>
+      <div class="add-piso-field" style="margin-bottom:14px;">
         <label>Operación</label>
         <div class="choice-group" id="pvOperacionGroup">
           <button type="button" class="choice-btn active" data-operacion="Venta">€ Venta</button>
@@ -5911,6 +5917,7 @@
   const loadingPropVenta = document.getElementById('loadingPropVenta');
   const togglePropVentaBtn = document.getElementById('togglePropVentaBtn');
   const addPropVentaCard = document.getElementById('addPropVentaCard');
+  const pvDesdeRecoSelect = document.getElementById('pvDesdeRecoSelect');
 
   togglePropVentaBtn.addEventListener('click', ()=>{
     const showing = addPropVentaCard.style.display !== 'none';
@@ -5922,6 +5929,7 @@
       addPropVentaCard.style.display = 'block';
       togglePropVentaBtn.textContent = '– Ocultar formulario';
       ensurePvMap(); setTimeout(()=>{ if(pvMap) pvMap.invalidateSize(); }, 150);
+      cargarReconocimientosParaVenta();
     }
   });
 
@@ -6849,6 +6857,112 @@
       if(!tieneUbicacion) faltan.push('el punto en el mapa');
       pvHint.textContent = 'Falta ' + faltan.join(', ') + '.';
     }
+  }
+
+  // ---- Migrar un Reconocimiento ya guardado a "Añadir propiedad en venta" ----
+  // Fer rellena el formulario de Reconocimiento in situ durante la visita; en
+  // vez de teclear todo otra vez aquí, este desplegable toma esos datos (y las
+  // fotos ya subidas) y rellena el formulario de alta en Leads Idealista. Usa
+  // el mismo backend (APPS_SCRIPT_URL_VENTA === APPS_SCRIPT_URL del tab R),
+  // así que no depende de nada del otro <script> de la pestaña R.
+  let cachedReconocimientosParaVenta = [];
+  let reconocimientosParaVentaCargados = false;
+
+  async function cargarReconocimientosParaVenta(){
+    if(reconocimientosParaVentaCargados) return;
+    try{
+      const res = await fetch(APPS_SCRIPT_URL_VENTA + '?tipo=reconocimientos');
+      const json = await res.json();
+      reconocimientosParaVentaCargados = true;
+      cachedReconocimientosParaVenta = (json.success ? json.data : []).slice().reverse();
+      pvDesdeRecoSelect.innerHTML = '<option value="">— Ninguno, rellenar a mano —</option>'
+        + cachedReconocimientosParaVenta.map((r, i)=>{
+            const fecha = r['Fecha'] ? formatDate(r['Fecha']) : '';
+            const etiqueta = (r['Dirección'] || 'Sin dirección') + (fecha ? ' — ' + fecha : '');
+            return `<option value="${i}">${etiqueta.replace(/"/g, '&quot;')}</option>`;
+          }).join('');
+    } catch(err){ /* si falla, el desplegable se queda solo con "rellenar a mano" */ }
+  }
+
+  // Extrae solo las URLs de un campo "Fotos" con el formato "nombre: url | nombre: url..."
+  // (igual que usa la pestaña R) — las fotos de propiedades en venta se guardan
+  // sin ese prefijo de nombre, así que hay que limpiarlo al migrar.
+  function urlsDesdeFotosReco(rawFotos){
+    return (rawFotos || '').toString().split('|').map(f=>f.trim()).filter(Boolean).map(f=>{
+      const parts = f.split(': ');
+      return parts[1] || parts[0];
+    });
+  }
+
+  pvDesdeRecoSelect.addEventListener('change', ()=>{
+    const idx = pvDesdeRecoSelect.value;
+    if(idx === '') return;
+    const r = cachedReconocimientosParaVenta[Number(idx)];
+    if(!r) return;
+    aplicarReconocimientoAVenta(r);
+  });
+
+  async function aplicarReconocimientoAVenta(r){
+    pvDireccion.value = r['Dirección'] || '';
+    pvPrecio.value = formatPrecioVenta(r['Precio']);
+    pvBarrio.value = r['Localidad'] || '';
+    const metros = r['Superficie construida'] || r['Superficie útil'] || '';
+    pvMetros.value = metros ? (metros + ' m²') : '';
+    pvHabitaciones.value = r['Habitaciones'] || '';
+    pvDescripcion.value = r['Descripción'] || '';
+    pvDescripcionEn.value = r['Descripción EN'] || '';
+    pvDescripcionDe.value = r['Descripción DE'] || '';
+    pvDescripcionFr.value = r['Descripción FR'] || '';
+    pvDescripcionRu.value = r['Descripción RU'] || '';
+    resetLangTabs('pvDescripcion');
+
+    // Orientación: el reconocimiento admite "Combinada", que no existe como
+    // opción aquí — al asignarla el <select> la deja sin seleccionar solo,
+    // sin dar error.
+    pvOrientacion.value = r['Orientación'] || '';
+    pvEstadoPropiedad.value = r['Estado'] || 'Buen estado';
+    pvAscensor.value = r['Ascensor'] || '';
+    pvPlanta.value = r['Planta'] || '';
+    pvAnyoConstruccion.value = r['Año construcción'] || '';
+    pvIbi.value = r['IBI'] ? (r['IBI'] + ' €/año') : '';
+    pvGastosComunidad.value = r['Gastos comunidad'] ? (r['Gastos comunidad'] + ' €/mes') : '';
+    pvCedula.value = r['Cédula habitabilidad'] || '';
+
+    // Operación: el reconocimiento puede tener "Vender", "Alquilar" o ambas a
+    // la vez (casillas independientes) — si incluye alquiler y no venta, se
+    // propone Alquiler; en cualquier otro caso (venta sola, o ambas), Venta.
+    const operacionReco = (r['Operación'] || '');
+    const operacion = (/alquilar/i.test(operacionReco) && !/vender/i.test(operacionReco)) ? 'Alquiler' : 'Venta';
+    pvOperacionSeleccionada = operacion;
+    pvOperacionGroup.querySelectorAll('.choice-btn').forEach(b=>b.classList.toggle('active', b.dataset.operacion === operacion));
+    const subtipo = (r['Tipo de inmueble'] || '').trim() === 'Local' ? 'Local' : 'Vivienda';
+    pvSubtipoSeleccionado = subtipo;
+    pvSubtipoGroup.querySelectorAll('.choice-btn').forEach(b=>b.classList.toggle('active', b.dataset.subtipo === subtipo));
+    actualizarCamposPorOperacion();
+    pvFianza.value = r['Fianza meses'] ? (r['Fianza meses'] + ' meses') : '';
+
+    // Fotos: se migran todas (la primera hace de portada), igual que si se
+    // acabaran de subir aquí mismo.
+    uploadedPropVentaImageUrls = urlsDesdeFotosReco(r['Fotos']);
+    renderPvFotosGrid();
+    pvUploadStatus.textContent = uploadedPropVentaImageUrls.length
+      ? uploadedPropVentaImageUrls.length + ' foto(s) migradas del reconocimiento'
+      : '';
+    pvUploadStatus.className = 'piso-upload-status ok';
+
+    // Ubicación: el reconocimiento no tiene mapa propio, así que se busca sola
+    // a partir de la dirección (como al escribirla a mano), para no tener que
+    // repetir el paso de colocar el pin.
+    const direccion = pvDireccion.value.trim();
+    if(direccion){
+      ensurePvMap();
+      setTimeout(()=>{ if(pvMap) pvMap.invalidateSize(); }, 50);
+      const resGeo = await geocodarSilencioso(direccion, pvBarrio.value.trim());
+      if(resGeo) setPvLocation(resGeo.lat, resGeo.lng, 16);
+    }
+
+    checkAddPropVentaReady();
+    pvHint.textContent = 'Datos del reconocimiento "' + (r['Dirección'] || '') + '" cargados — revisa y completa lo que falte (origen, destacado, etc.) antes de añadir.';
   }
 
   // ---- Edición completa de una propiedad ya existente (Idealista: venta y alquiler) ----
