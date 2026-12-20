@@ -1004,6 +1004,7 @@
   .vcal-day-chip.alquiler{background:#e7f0ff;color:var(--alq-blue-dark);}
   .vcal-day-chip.origen-l{background:#e3f6ea;color:#1a7d44;}
   .vcal-day-chip.realizada{background:#f0f0f0;color:#8a8a8a;text-decoration:line-through;}
+  .vcal-day-chip.origen-super{background:#f5eefb;color:#6b3fa0;}
   .vcal-day-more{font-size:10px;font-weight:700;color:var(--muted,#8a8a8a);}
 
   .vcal-day-overlay{position:fixed;inset:0;background:rgba(20,25,40,0.55);z-index:500;display:flex;align-items:center;justify-content:center;padding:20px;}
@@ -1016,12 +1017,14 @@
   .vcal-visita-item.alquiler{border-left-color:var(--alq-blue-dark);}
   .vcal-visita-item.origen-l{border-left-color:#1a7d44;}
   .vcal-visita-item.origen-v{border-left-color:#6b3fa0;}
+  .vcal-visita-item.origen-super{border-left-color:#8a3fc9;}
   .vcal-visita-item:hover{border-color:var(--navy);}
   .vcal-visita-item.realizada{opacity:.65;}
   .vcal-visita-hora{display:inline-block;background:var(--gold-dark);color:#fff;font-size:11px;font-weight:800;padding:2px 8px;border-radius:6px;margin-right:8px;}
   .vcal-visita-hora.alquiler{background:var(--alq-blue-dark);}
   .vcal-visita-hora.origen-l{background:#1a7d44;}
   .vcal-visita-hora.origen-v{background:#6b3fa0;}
+  .vcal-visita-hora.origen-super{background:#8a3fc9;}
   .vcal-visita-hora.sin-hora{background:var(--muted,#8a8a8a);}
   .trayectoria-btn{margin-top:4px;margin-bottom:8px;}
   .vcal-visita-nombre{font-weight:800;font-size:13.5px;color:var(--navy-dark);}
@@ -8732,16 +8735,28 @@
     const especifica = parseFechaOtroDisplay(dia);
     return especifica ? { fecha: especifica, realizada: realizada } : null;
   }
+  // Visita agendada desde la ficha de Super Contactos: a diferencia de las
+  // otras dos, SuperVisitaDia ya viene como fecha concreta (AAAA-MM-DD, de
+  // un <input type="date">), nunca "Hoy"/"Mañana"/"Otro".
+  function fechaVisitaSuperContacto(l){
+    const dia = (l['SuperVisitaDia'] || '').toString().trim();
+    if(!dia) return null;
+    const fecha = parseFechaVenta(dia);
+    if(!fecha) return null;
+    return { fecha: new Date(fecha.getFullYear(), fecha.getMonth(), fecha.getDate()), realizada: false };
+  }
   function mismaFechaDia(a, b){
     return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
   }
   function visitasDelMesUnificado(anio, mes){
-    // { diaDelMes: [ {lead, fecha, realizada, numero, origen, nombre, telefono, propiedad, operacion} ... ] }
+    // { diaDelMes: [ {lead, fecha, realizada, numero, origen, nombre, telefono, propiedad, operacion, hora} ... ] }
     // OJO: se recorren TODOS los leads (Nivel 1 "Entrada" y Nivel 2 "Visitas")
-    // de los DOS sistemas — Leads Idealista (cachedLeadsVenta) y Leads de
-    // WhatsApp (cachedLeads) — no solo los que ya están en la columna
-    // Visitas: el día/hora se puede rellenar desde que se crea el lead, y el
-    // calendario es la agenda completa compartida entre las dos secciones.
+    // de los TRES sistemas — Leads Idealista (cachedLeadsVenta), Leads de
+    // WhatsApp (cachedLeads) y las visitas agendadas desde Super Contactos
+    // (mismo cachedLeadsVenta, pero con sus propios campos SuperVisitaDia/
+    // SuperVisitaHora) — no solo los que ya están en la columna Visitas: el
+    // día/hora se puede rellenar desde que se crea el lead, y el calendario
+    // es la agenda completa compartida entre las tres.
     const mapa = new Map();
     const numerosVenta = numerosEntradaLeadsVenta();
     cachedLeadsVenta.forEach(l=>{
@@ -8757,7 +8772,8 @@
         nombre: l['Nombre'] || 'Sin nombre',
         telefono: l['Teléfono'] || '',
         propiedad: l['Propiedad'] || 'Sin piso',
-        operacion: ((l['Operación'] || 'Venta').trim() || 'Venta')
+        operacion: ((l['Operación'] || 'Venta').trim() || 'Venta'),
+        hora: formatHora(l['Hora visita'])
       });
     });
     const numerosL = getLeadNumberMap();
@@ -8774,12 +8790,31 @@
         nombre: l['Nombre'] || 'Sin nombre',
         telefono: l['Teléfono'] || '',
         propiedad: l['Piso interés'] || 'Sin piso',
-        operacion: 'Alquiler'
+        operacion: 'Alquiler',
+        hora: formatHora(l['Hora visita'])
+      });
+    });
+    cachedLeadsVenta.forEach(l=>{
+      if((l['SuperContacto']||'').toString().trim() !== 'Sí') return;
+      const info = fechaVisitaSuperContacto(l);
+      if(!info) return;
+      if(info.fecha.getFullYear() !== anio || info.fecha.getMonth() !== mes) return;
+      const dia = info.fecha.getDate();
+      if(!mapa.has(dia)) mapa.set(dia, []);
+      mapa.get(dia).push({
+        lead: l, fecha: info.fecha, realizada: info.realizada,
+        numero: numerosVenta.get(claveLeadVenta(l)),
+        origen: 'Super',
+        nombre: l['Nombre'] || 'Sin nombre',
+        telefono: l['Teléfono'] || '',
+        propiedad: l['Propiedad'] || 'Sin piso',
+        operacion: ((l['Operación'] || 'Venta').trim() || 'Venta'),
+        hora: formatHora(l['SuperVisitaHora'])
       });
     });
     mapa.forEach(arr => arr.sort((a,b)=>{
-      const ha = formatHora(a.lead['Hora visita']) || '99:99';
-      const hb = formatHora(b.lead['Hora visita']) || '99:99';
+      const ha = a.hora || '99:99';
+      const hb = b.hora || '99:99';
       return ha.localeCompare(hb);
     }));
     return mapa;
@@ -8787,6 +8822,12 @@
   // Lleva al lead correspondiente (cambiando de pestaña si hace falta) desde
   // el popup del día, sea de L o de Idealista.
   function irAVisitaDesdeCalendario(v){
+    if(v.origen === 'Super'){
+      const tabBtn = document.querySelector('.tab-btn[data-tab="supercontactos"]');
+      if(tabBtn && !tabBtn.classList.contains('active')) tabBtn.click();
+      abrirListaSuper(superGruposDe(v.lead)[0]);
+      return;
+    }
     if(!v.numero) return;
     if(v.origen === 'Idealista'){
       const tabBtn = document.querySelector('.tab-btn[data-tab="venta"]');
@@ -8850,11 +8891,12 @@
         cell.appendChild(numEl);
         visitas.slice(0, 3).forEach(v=>{
           const esL = v.origen === 'L';
+          const esSuper = v.origen === 'Super';
           const esAlquiler = v.operacion === 'Alquiler';
           const chip = document.createElement('div');
-          chip.className = 'vcal-day-chip' + (esL ? ' origen-l' : (esAlquiler ? ' alquiler' : '')) + (v.realizada ? ' realizada' : '');
-          const hora = formatHora(v.lead['Hora visita']);
-          chip.textContent = (esL ? 'L· ' : '') + (hora ? hora + ' ' : '') + v.nombre;
+          chip.className = 'vcal-day-chip' + (esSuper ? ' origen-super' : (esL ? ' origen-l' : (esAlquiler ? ' alquiler' : ''))) + (v.realizada ? ' realizada' : '');
+          const hora = v.hora;
+          chip.textContent = (esSuper ? '★ ' : (esL ? 'L· ' : '')) + (hora ? hora + ' ' : '') + v.nombre;
           cell.appendChild(chip);
         });
         if(visitas.length > 3){
@@ -8879,13 +8921,15 @@
       body.innerHTML = '';
       visitas.forEach(v=>{
         const esL = v.origen === 'L';
+        const esSuper = v.origen === 'Super';
         const esAlquiler = v.operacion === 'Alquiler';
-        const hora = formatHora(v.lead['Hora visita']);
+        const hora = v.hora;
+        const claseOrigen = esSuper ? ' origen-super' : (esL ? ' origen-l' : (esAlquiler ? ' alquiler' : ''));
         const item = document.createElement('div');
-        item.className = 'vcal-visita-item' + (esL ? ' origen-l' : (esAlquiler ? ' alquiler' : '')) + (v.realizada ? ' realizada' : '');
-        const origenEtiqueta = esL ? '🟢 Leads WhatsApp (L)' : (esAlquiler ? '🔑 Alquiler · Idealista' : '€ Venta · Idealista');
+        item.className = 'vcal-visita-item' + claseOrigen + (v.realizada ? ' realizada' : '');
+        const origenEtiqueta = esSuper ? '★ Super Contacto' : (esL ? '🟢 Leads WhatsApp (L)' : (esAlquiler ? '🔑 Alquiler · Idealista' : '€ Venta · Idealista'));
         item.innerHTML = `
-          <span class="vcal-visita-hora${esL ? ' origen-l' : (esAlquiler ? ' alquiler' : '')}${hora ? '' : ' sin-hora'}">${hora ? escVenta(hora) : '—'}</span>
+          <span class="vcal-visita-hora${claseOrigen}${hora ? '' : ' sin-hora'}">${hora ? escVenta(hora) : '—'}</span>
           <span class="vcal-visita-nombre">${escVenta(v.nombre)}</span>
           <div class="vcal-visita-meta">${origenEtiqueta} · ${escVenta(v.propiedad)}${v.telefono ? ' · ' + escVenta(v.telefono) : ''}${v.realizada ? ' · ✓ Realizada' : ''}</div>
         `;
@@ -9442,8 +9486,13 @@
       </div>
 
       <div class="super-quien-box" style="margin:10px 0;">
-        <div style="font-weight:700;font-size:12px;color:var(--navy-dark);margin-bottom:5px;">¿Quién es? <span style="font-weight:400;color:var(--muted,#8a8a8a);">(puede ser más de uno)</span></div>
-        <div class="super-quien-chips">${superChipsHTML('chip-quien-select', SUPER_PERFIL_OPCIONES, quienEsSel, true)}</div>
+        <button type="button" class="super-quien-toggle" style="width:100%;display:flex;justify-content:space-between;align-items:center;text-align:left;padding:8px 10px;font-size:12.5px;font-weight:700;color:var(--navy-dark);border:1.5px solid var(--border);border-radius:9px;background:#fff;cursor:pointer;font-family:'Inter',sans-serif;">
+          <span>¿Quién es? <span class="super-quien-resumen" style="font-weight:400;color:var(--muted,#8a8a8a);">${quienEsSel.length ? escVenta(quienEsSel.join(', ')) : '— Sin clasificar —'}</span></span>
+          <span class="super-quien-chevron" style="color:var(--muted,#8a8a8a);">▾</span>
+        </button>
+        <div class="super-quien-panel" style="display:none;margin-top:8px;">
+          <div class="super-quien-chips">${superChipsHTML('chip-quien-select', SUPER_PERFIL_OPCIONES, quienEsSel, true)}</div>
+        </div>
       </div>
       ${(esFinalista || esInversor) ? `<div style="display:flex;gap:6px;margin-bottom:8px;">
         ${esFinalista ? '<span style="display:inline-flex;align-items:center;gap:4px;background:#eef3fb;color:var(--navy-dark);border:1.5px solid var(--navy);border-radius:20px;padding:3px 10px;font-size:11.5px;font-weight:700;">🏁 Finalista</span>' : ''}
@@ -9477,13 +9526,14 @@
 
       <div class="super-visita-box" style="margin-top:10px;border:1.5px dashed var(--border);border-radius:10px;padding:10px;">
         <div style="font-weight:700;font-size:12.5px;color:var(--navy-dark);margin-bottom:6px;">📅 Visita</div>
-        ${visitaDia ? `<div class="meta" style="margin-bottom:6px;">Propuesta: <strong>${escVenta(visitaDia)}</strong>${visitaHora ? ' · ' + escVenta(visitaHora) : ''}</div>` : ''}
+        ${visitaDia ? `<div class="meta" style="margin-bottom:6px;">Agendada: <strong>${escVenta(visitaDia)}</strong>${visitaHora ? ' · ' + escVenta(visitaHora) : ''}</div>` : ''}
         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
           <input type="date" class="super-visita-dia-input" value="${escVenta(visitaDia)}" style="padding:7px 9px;font-size:12.5px;border:1.5px solid var(--border);border-radius:7px;">
           <input type="time" class="super-visita-hora-input" value="${escVenta(visitaHora)}" style="padding:7px 9px;font-size:12.5px;border:1.5px solid var(--border);border-radius:7px;max-width:100px;">
-          <button type="button" class="edit-reco-btn super-visita-guardar-btn" style="width:auto;padding:7px 12px;margin:0;font-size:12px;">Proponer visita</button>
+          <button type="button" class="edit-reco-btn super-visita-guardar-btn" style="width:auto;padding:7px 12px;margin:0;font-size:12px;">Agendar visita</button>
           <span class="super-visita-status" style="font-size:11.5px;color:var(--muted,#8a8a8a);"></span>
         </div>
+        <div class="meta" style="font-size:11px;margin-top:6px;">Se guarda en tu Google Calendar "${esAlquilerLead ? 'Fer – Agenda Operativa' : 'AG Núñez - Visitas de venta'}" y aparece aquí en 💜 morado, dentro de 📅 Calendario de visitas.</div>
       </div>
 
       <div class="actions" style="margin-top:10px;">
@@ -9499,10 +9549,18 @@
       trayBtnSuper.addEventListener('click', ()=> abrirTrayectoria(l['Teléfono'], l['Nombre']));
     }
 
-    // ¿Quién es?: a diferencia del resto de campos (que se guardan al pulsar
-    // "Guardar" dentro de su postit), este guarda y repinta al instante, para
-    // que un contacto "Sin clasificar" desaparezca de ahí en cuanto se le
-    // marca un perfil (tal y como lo pidió Fer).
+    // ¿Quién es?: desplegable -- se abre al pulsar el resumen, y al elegir un
+    // perfil se guarda solo y el desplegable se vuelve a plegar (el repintado
+    // de renderSuperContactos() ya lo hace, porque reconstruye la tarjeta
+    // entera con el panel cerrado de nuevo). Así, si estaba en "Sin
+    // clasificar", desaparece de ahí en cuanto se le marca un perfil.
+    const quienToggleBtn = card.querySelector('.super-quien-toggle');
+    const quienPanel = card.querySelector('.super-quien-panel');
+    if(quienToggleBtn && quienPanel){
+      quienToggleBtn.addEventListener('click', ()=>{
+        quienPanel.style.display = quienPanel.style.display === 'none' ? 'block' : 'none';
+      });
+    }
     card.querySelectorAll('.chip-quien-select').forEach(chip=>{
       chip.addEventListener('click', async ()=>{
         chip.classList.toggle('active');
