@@ -947,8 +947,12 @@
        estira la única columna existente para rellenar todo el ancho
        disponible (una tarjeta podía acabar ocupando toda la pantalla);
        auto-fill deja esas columnas de más vacías en vez de inflar la que
-       sí tiene contenido. */
-    #superContactosGrid{grid-template-columns:repeat(auto-fill, minmax(480px, 560px));}
+       sí tiene contenido. El máximo tiene que ser "1fr" y no un píxel fijo:
+       con un máximo fijo (p.ej. 560px) el navegador cuenta las columnas
+       usando ESE máximo, así que en el ancho real de .wrap (~1052px) solo
+       le cabía una -- con 1fr cuenta las columnas por el mínimo (480px),
+       le caben 2, y luego las reparte el espacio a partes iguales. */
+    #superContactosGrid{grid-template-columns:repeat(auto-fill, minmax(480px, 1fr));}
   }
 
   /* Secciones "post-it" plegables de la ficha de Super Contacto: un título
