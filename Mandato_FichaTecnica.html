@@ -214,46 +214,74 @@ this.attribute(att));if(0===node.children.length||node.children.every(function(e
 <style>
   :root{
     --navy:#346B93; --navy-dark:#1F4460; --navy-darker:#16324a;
-    --orange:#F5A623; --white:#ffffff; --bg:#f2f5f8; --card:#ffffff; --border:#dde4ea;
+    --orange:#F5A623; --orange-dark:#d9890f; --white:#ffffff; --bg:#f2f5f8; --card:#ffffff; --border:#dde4ea;
     --muted:#64758a; --text:#1f2d3a;
     --green:#2e8b57; --green-wash:#e5f3ec; --green-ink:#1d5c3c;
     --red:#d64545; --red-wash:#fbeaea; --red-ink:#8c2b2b;
     --navy-wash:#eaf1f6;
+    --ease:cubic-bezier(.22,.68,0,1);
   }
   *{margin:0;padding:0;box-sizing:border-box;}
-  body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;-webkit-font-smoothing:antialiased;padding-bottom:60px;}
+  body{
+    background:
+      radial-gradient(900px circle at 12% -8%, rgba(52,107,147,0.08) 0%, rgba(52,107,147,0) 55%),
+      radial-gradient(700px circle at 100% 0%, rgba(245,166,35,0.06) 0%, rgba(245,166,35,0) 50%),
+      var(--bg);
+    color:var(--text);font-family:'Inter',sans-serif;-webkit-font-smoothing:antialiased;padding-bottom:60px;min-height:100vh;
+  }
   .sheet{max-width:900px;margin:0 auto;}
-  header{margin:16px 16px 0;border-radius:16px;overflow:hidden;box-shadow:0 4px 18px rgba(22,50,74,0.14);}
-  .logo-bar{background:linear-gradient(135deg,var(--navy) 0%,var(--navy-dark) 100%);padding:20px 26px;display:flex;align-items:center;gap:18px;flex-wrap:wrap;}
+  header{margin:16px 16px 0;border-radius:18px;overflow:hidden;box-shadow:0 10px 30px -10px rgba(22,50,74,0.28);}
+  .logo-bar{
+    background:linear-gradient(135deg,var(--navy) 0%,var(--navy-dark) 55%,var(--navy-darker) 100%);
+    padding:22px 26px;display:flex;align-items:center;gap:18px;flex-wrap:wrap;position:relative;
+  }
   .head-titles{flex:1;min-width:220px;}
   .head-titles .eyebrow{color:#cfe0ee;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.09em;margin-bottom:3px;}
-  .head-titles h1{color:#fff;font-family:'Montserrat',sans-serif;font-size:21px;font-weight:800;letter-spacing:-.01em;}
+  .head-titles h1{color:#fff;font-family:'Montserrat',sans-serif;font-size:22px;font-weight:800;letter-spacing:-.01em;}
 
   main{padding:22px 16px 10px;}
-  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px 22px;box-shadow:0 2px 8px rgba(31,68,96,0.05);margin-bottom:20px;}
-  h2.section{font-family:'Montserrat',sans-serif;font-size:15px;font-weight:800;color:var(--navy-darker);margin:0 0 16px;letter-spacing:-.01em;display:flex;align-items:center;gap:8px;}
-  h2.section .n{background:var(--navy);color:#fff;width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:12px;}
+  .card{
+    background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px 22px;
+    box-shadow:0 4px 18px -6px rgba(31,68,96,0.10), 0 1px 3px rgba(31,68,96,0.05);
+    margin-bottom:20px;transition:box-shadow .2s var(--ease);
+  }
+  h2.section{font-family:'Montserrat',sans-serif;font-size:15px;font-weight:800;color:var(--navy-darker);margin:0 0 16px;letter-spacing:-.01em;display:flex;align-items:center;gap:9px;}
+  h2.section .n{
+    background:linear-gradient(135deg,var(--navy) 0%,var(--navy-dark) 100%);color:#fff;width:24px;height:24px;border-radius:50%;
+    display:inline-flex;align-items:center;justify-content:center;font-size:12px;box-shadow:0 3px 8px -2px rgba(52,107,147,0.5);flex-shrink:0;
+  }
 
   .row{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-bottom:14px;}
   .row.wide{grid-template-columns:1fr;}
   .row.three{grid-template-columns:repeat(3,1fr);}
   label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-bottom:5px;}
   input[type=text], input[type=date], input[type=email], select{
-    width:100%;padding:9px 11px;border:1px solid var(--border);border-radius:8px;font-size:13.5px;font-family:'Inter',sans-serif;color:var(--text);background:#fff;
+    width:100%;padding:9px 11px;border:1.5px solid var(--border);border-radius:9px;font-size:13.5px;font-family:'Inter',sans-serif;color:var(--text);background:#fff;
+    box-shadow:inset 0 1px 2px rgba(22,50,74,0.03);transition:border-color .15s var(--ease), box-shadow .15s var(--ease);
   }
-  input:focus, select:focus{outline:2px solid var(--navy);outline-offset:1px;}
+  input[type=text]:hover, input[type=date]:hover, input[type=email]:hover, select:hover{border-color:#c3cfd9;}
+  input:focus, select:focus{outline:none;border-color:var(--navy);box-shadow:0 0 0 3.5px rgba(52,107,147,0.16);}
+  input[type=file]{font-size:12.5px;color:var(--muted);}
+  input[type=file]::file-selector-button{
+    cursor:pointer;border:none;border-radius:8px;font-family:'Inter',sans-serif;font-weight:700;font-size:12.5px;
+    padding:8px 14px;margin-right:10px;background:var(--navy-wash);color:var(--navy-dark);transition:background .15s var(--ease);
+  }
+  input[type=file]::file-selector-button:hover{background:#dde9f1;}
 
   .propiedad-bar{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;}
   .propiedad-bar .field{flex:1;min-width:200px;}
   .hint{font-size:11.5px;color:var(--muted);margin-top:4px;}
 
-  button{cursor:pointer;border:none;border-radius:8px;font-family:'Inter',sans-serif;font-weight:700;font-size:13px;padding:10px 18px;transition:transform .1s;}
+  button{cursor:pointer;border:none;border-radius:9px;font-family:'Inter',sans-serif;font-weight:700;font-size:13px;padding:10px 18px;transition:all .16s var(--ease);}
   button:active{transform:scale(.97);}
-  .btn-navy{background:var(--navy-dark);color:#fff;}
-  .btn-orange{background:var(--orange);color:#5a3a06;}
-  .btn-ghost{background:#fff;border:1px solid var(--border);color:var(--navy-dark);}
+  .btn-navy{background:linear-gradient(135deg,var(--navy) 0%,var(--navy-dark) 100%);color:#fff;box-shadow:0 6px 16px -6px rgba(31,68,96,0.55);}
+  .btn-navy:hover{background:linear-gradient(135deg,var(--navy-dark) 0%,var(--navy-darker) 100%);box-shadow:0 10px 22px -6px rgba(31,68,96,0.6);transform:translateY(-1px);}
+  .btn-orange{background:linear-gradient(135deg,var(--orange) 0%,var(--orange-dark) 100%);color:#5a3a06;box-shadow:0 6px 16px -6px rgba(197,140,20,0.5);}
+  .btn-orange:hover{box-shadow:0 10px 22px -6px rgba(197,140,20,0.6);transform:translateY(-1px);}
+  .btn-ghost{background:#fff;border:1.5px solid var(--border);color:var(--navy-dark);}
+  .btn-ghost:hover{border-color:var(--navy);background:var(--navy-wash);}
 
-  .save-bar{position:sticky;bottom:0;background:rgba(242,245,248,.96);backdrop-filter:blur(4px);padding:14px 16px;display:flex;justify-content:center;gap:12px;border-top:1px solid var(--border);margin-top:10px;}
+  .save-bar{position:sticky;bottom:0;background:rgba(242,245,248,.96);backdrop-filter:blur(6px);padding:14px 16px;display:flex;justify-content:center;gap:12px;border-top:1px solid var(--border);margin-top:10px;}
   .msg{max-width:900px;margin:0 auto 14px;padding:12px 16px;border-radius:10px;font-size:13px;font-weight:600;display:none;}
   .msg.ok{background:var(--green-wash);color:var(--green-ink);display:block;}
   .msg.err{background:var(--red-wash);color:var(--red-ink);display:block;}
@@ -261,12 +289,12 @@ this.attribute(att));if(0===node.children.length||node.children.every(function(e
   /* ---- Navegación entre las 5 páginas del flujo ---- */
   .stepnav{background:linear-gradient(135deg,var(--navy) 0%,var(--navy-dark) 100%);padding:12px 18px;}
   .stepnav-wrap{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;}
-  .stepnav-back{flex-shrink:0;background:rgba(255,255,255,0.14);border:1px solid rgba(255,255,255,0.32);color:#fff;font-family:'Inter',sans-serif;font-weight:700;font-size:12.5px;padding:8px 14px;border-radius:999px;text-decoration:none;white-space:nowrap;transition:background .15s;}
-  .stepnav-back:hover{background:rgba(255,255,255,0.24);}
+  .stepnav-back{flex-shrink:0;background:rgba(255,255,255,0.14);border:1px solid rgba(255,255,255,0.32);color:#fff;font-family:'Inter',sans-serif;font-weight:700;font-size:12.5px;padding:8px 14px;border-radius:999px;text-decoration:none;white-space:nowrap;transition:all .18s var(--ease);}
+  .stepnav-back:hover{background:rgba(255,255,255,0.24);transform:translateX(-2px);}
   .stepnav-steps{display:flex;flex-wrap:wrap;gap:6px;}
-  .stepnav-step{color:#dbe8f2;font-family:'Inter',sans-serif;font-weight:700;font-size:11.5px;padding:7px 11px;border-radius:999px;text-decoration:none;background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.18);white-space:nowrap;transition:background .15s;}
+  .stepnav-step{color:#dbe8f2;font-family:'Inter',sans-serif;font-weight:700;font-size:11.5px;padding:7px 11px;border-radius:999px;text-decoration:none;background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.18);white-space:nowrap;transition:all .18s var(--ease);}
   .stepnav-step:hover{background:rgba(255,255,255,0.18);}
-  .stepnav-step.current{background:#fff;color:var(--navy-darker);pointer-events:none;}
+  .stepnav-step.current{background:#fff;color:var(--navy-darker);pointer-events:none;box-shadow:0 3px 10px -2px rgba(0,0,0,0.25);}
   @media(max-width:680px){.stepnav-wrap{justify-content:center;}.stepnav-steps{justify-content:center;width:100%;}}
 
   /* ---- Vista "Hilo del activo" (paso 3, 15 nov 2026): vive DENTRO de este
@@ -284,12 +312,17 @@ this.attribute(att));if(0===node.children.length||node.children.every(function(e
   .datos-grid .k{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.03em;}
   .datos-grid .v{font-weight:600;color:var(--text);}
   .resumen-numeros{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:16px;}
-  .numero-chip{background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:10px 16px;text-align:center;min-width:86px;}
+  .numero-chip{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:10px 16px;text-align:center;min-width:86px;transition:all .18s var(--ease);}
+  .numero-chip:hover{border-color:#c3cfd9;transform:translateY(-1px);box-shadow:0 4px 12px -4px rgba(22,50,74,0.15);}
   .numero-chip .num{font-size:22px;font-weight:800;color:var(--navy-darker);font-family:'Montserrat',sans-serif;}
   .numero-chip .lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.02em;}
+  .numero-chip.verde{background:var(--green-wash);border-color:#cfe8da;}
   .numero-chip.verde .num{color:var(--green);}
+  .numero-chip.rojo{background:var(--red-wash);border-color:#f3cfcf;}
   .numero-chip.rojo .num{color:#d64545;}
-  .lead-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--border);font-size:13.5px;flex-wrap:wrap;}
+  .lead-row, .candidato-row, .calendario-row, .informe-fila{border-radius:9px;padding-left:8px;padding-right:8px;margin:0 -8px;transition:background .15s var(--ease);}
+  .lead-row:hover, .candidato-row:hover, .calendario-row:hover, .informe-fila:hover{background:var(--bg);}
+  .lead-row{display:flex;align-items:center;gap:10px;padding-top:10px;padding-bottom:10px;border-top:1px solid var(--border);font-size:13.5px;flex-wrap:wrap;}
   .lead-row:first-child{border-top:none;}
   .lead-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;background:#c6ccd3;}
   .lead-dot.verde{background:var(--green);}
@@ -299,18 +332,38 @@ this.attribute(att));if(0===node.children.length||node.children.every(function(e
   .lead-row .visita-tag{font-size:11.5px;color:var(--navy-dark);background:#eef4f9;padding:2px 8px;border-radius:999px;}
   .lead-row.es-rechazado{opacity:.55;text-decoration:line-through;text-decoration-color:#d64545;}
   .lead-row .tel{color:var(--muted);}
-  .calendario-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--border);font-size:13.5px;}
+  .calendario-row{display:flex;align-items:center;gap:10px;padding-top:9px;padding-bottom:9px;border-top:1px solid var(--border);font-size:13.5px;}
   .calendario-row:first-child{border-top:none;}
   .calendario-row .fecha{font-weight:700;color:var(--navy-darker);min-width:120px;}
-  .candidato-row{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid var(--border);font-size:13.5px;flex-wrap:wrap;}
+  .candidato-row{display:flex;align-items:center;gap:10px;padding-top:11px;padding-bottom:11px;border-top:1px solid var(--border);font-size:13.5px;flex-wrap:wrap;}
   .candidato-row:first-child{border-top:none;}
-  .candidato-row.elegido{background:#fbf1dd;border-radius:8px;padding:11px 10px;margin:2px 0;border-top:none;}
+  .candidato-row.elegido{background:linear-gradient(135deg,#fdf3df 0%,#fbe9c4 100%);border-radius:9px;padding:11px 10px;margin:2px -2px;border-top:none;box-shadow:0 3px 10px -4px rgba(138,109,23,0.3);}
   .elegido-star{color:#8a6d17;font-weight:700;}
   .mini-badge{font-size:10.5px;font-weight:700;padding:3px 8px;border-radius:999px;text-transform:uppercase;}
   .mini-badge.verde{background:#e5f3ec;color:var(--green);}
   .mini-badge.ambar{background:#fbeee0;color:#b5730f;}
   .mini-badge.rojo{background:#fbeaea;color:#d64545;}
-  .ir-valorar{margin-left:auto;font-size:12px;color:var(--navy);text-decoration:none;white-space:nowrap;}
+  .ir-valorar{margin-left:auto;font-size:12px;color:var(--navy);font-weight:700;text-decoration:none;white-space:nowrap;}
+
+  .informe-fila{display:flex;align-items:center;gap:10px;padding-top:11px;padding-bottom:11px;border-top:1px solid var(--border);font-size:13.5px;flex-wrap:wrap;}
+  .informe-fila:first-child{border-top:none;}
+  .informe-fila .mini-badge.pendiente{background:var(--navy-wash);color:var(--navy-dark);}
+  .informe-fila .mini-badge.aceptado{background:#e5f3ec;color:var(--green);}
+  .informe-fila .mini-badge.rechazado{background:#fbeaea;color:#d64545;}
+  .ver-informe{margin-left:auto;font-size:12px;color:var(--orange);font-weight:700;text-decoration:none;white-space:nowrap;}
+
+  .hilo-fold{margin-top:2px;}
+  .hilo-fold-btn{display:flex;align-items:center;gap:7px;width:100%;background:none;border:none;padding:8px 0 6px;margin:0;font:inherit;font-size:12.5px;font-weight:700;color:var(--navy);cursor:pointer;text-align:left;}
+  .hilo-fold-btn:hover{color:var(--navy-darker);}
+  .hilo-fold-caret{display:inline-block;font-size:11px;color:var(--muted);transition:transform .15s var(--ease);}
+  .hilo-fold-body{overflow:hidden;}
+
+  #hiloInformeSeleccionado .card{box-shadow:none;}
+  .informe-seleccionado-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:linear-gradient(135deg,var(--green-wash) 0%,#d6ead9 100%);border:1px solid #bfe0c8;border-radius:12px;padding:14px 16px;box-shadow:0 4px 14px -6px rgba(29,92,60,0.25);}
+  .informe-seleccionado-row .check{font-size:19px;color:var(--green);}
+  .informe-seleccionado-row strong{color:var(--green-ink);font-size:14.5px;}
+  .informe-seleccionado-row .nota{font-size:11.5px;color:var(--green-ink);opacity:.8;}
+  .informe-seleccionado-row .ver-informe{color:var(--green-ink);}
 </style>
 </head>
 <body>
@@ -512,13 +565,98 @@ this.attribute(att));if(0===node.children.length||node.children.every(function(e
     </div>
 
     <div class="card" id="hiloCandidatos" style="display:none;">
-      <h2 class="section"><span class="n">⭐</span>Análisis de candidatos · Elegido</h2>
+      <h2 class="section"><span class="n">📋</span>Formulario Ficha completa · Interesados</h2>
       <div id="hiloCandidatosContenido"></div>
+    </div>
+
+    <div class="card" id="hiloInformes" style="display:none;">
+      <h2 class="section"><span class="n">📎</span>Documentos presentados</h2>
+      <div id="hiloInformesContenido"></div>
+    </div>
+
+    <div class="card" id="hiloInformeSeleccionado" style="display:none;">
+      <h2 class="section"><span class="n">✓</span>Informe seleccionado</h2>
+      <div id="hiloInformeSeleccionadoContenido"></div>
     </div>
 
   </main>
   </div><!-- /vistaHilo -->
 </div>
+
+<footer class="agn-credits-footer" style="margin-top:40px;background:#15171b;color:#f3f5fa;padding:30px 20px 22px;font-family:'Inter',sans-serif;-webkit-font-smoothing:antialiased;">
+  <div style="max-width:980px;margin:0 auto;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:22px;">
+    <div style="min-width:200px;">
+      <div style="font-weight:700;font-size:13.5px;letter-spacing:.02em;color:#f3f5fa;">Fincas A.G. Núñez</div>
+      <div style="font-size:11.5px;color:#9a9ca3;margin-top:4px;">Panel de gestión interno · Barcelona</div>
+      <div style="font-family:'Fredoka',sans-serif;font-weight:600;color:#e2231a;white-space:nowrap;line-height:1;display:inline-flex;align-items:baseline;margin-top:8px;">
+        <span style="font-size:15px;letter-spacing:-0.3px;">H</span><span style="font-size:9px;letter-spacing:0.4px;">ABI</span><span style="font-size:15px;letter-spacing:-0.3px;margin-left:0.5px;">C</span><span style="font-size:9px;letter-spacing:0.4px;">LIC</span>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:11px;">
+      <div style="width:42px;height:42px;border-radius:50%;flex:none;background:linear-gradient(135deg,#346b93,#1e2023);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;color:#fff;border:2px solid #5b8dff;">FB</div>
+      <div>
+        <div style="font-weight:700;font-size:13.5px;color:#f3f5fa;">Fernando Benítez</div>
+        <a href="https://www.linkedin.com/in/fernando-benitez-rojas" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:5px;margin-top:5px;background:#0a66c2;color:#fff;padding:3px 11px;border-radius:14px;font-size:11px;font-weight:700;text-decoration:none;">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.86 0-2.14 1.45-2.14 2.94v5.67H9.34V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.07 2.07 0 1 1 0-4.13 2.07 2.07 0 0 1 0 4.13zM7.12 20.45H3.56V9h3.56v11.45z"/></svg>
+          LinkedIn
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <div style="max-width:980px;margin:20px auto 0;border-top:1px solid rgba(255,255,255,.12);padding-top:16px;">
+    <p style="text-align:center;font-size:11px;color:#9a9ca3;margin:0 0 12px;">Aplicación desarrollada íntegramente por Fernando Benítez</p>
+    <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:9px 10px;">
+
+      <span style="display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:5px 11px;font-size:11px;font-weight:600;color:#c9cbd1;">
+        <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 L14.2 9.3 L21.8 9.3 L15.6 13.9 L17.8 21.2 L12 16.6 L6.2 21.2 L8.4 13.9 L2.2 9.3 L9.8 9.3 Z" fill="#da7756"/></svg>
+        Claude
+      </span>
+
+      <span style="display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:5px 11px;font-size:11px;font-weight:600;color:#c9cbd1;">
+        <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffffff" d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.237-3.221-.123-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
+        GitHub
+      </span>
+
+      <span style="display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:5px 11px;font-size:11px;font-weight:600;color:#c9cbd1;">
+        <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="#3448c5" d="M19.5 10.3c-.4-2.9-2.9-5.1-5.9-5.1-2.1 0-3.9 1.1-4.9 2.7-2.6.1-4.7 2.3-4.7 5 0 2.8 2.2 5 5 5h10c2.2 0 4-1.8 4-4 0-2-1.5-3.6-3.5-3.6z"/></svg>
+        Cloudinary
+      </span>
+
+      <span style="display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:5px 11px;font-size:11px;font-weight:600;color:#c9cbd1;">
+        <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" fill="#0f9d58"/><g fill="#fff"><rect x="5.3" y="5.3" width="13.4" height="2.6"/><rect x="5.3" y="10.7" width="13.4" height="2.6"/><rect x="5.3" y="16.1" width="13.4" height="2.6"/></g></svg>
+        Google Sheets
+      </span>
+
+      <span style="display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:5px 11px;font-size:11px;font-weight:600;color:#c9cbd1;">
+        <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285f4" d="M8.3 4.6 3.4 9.5a2 2 0 0 0 0 2.9l4.9 4.9 2.1-2.1-4.3-4.3 4.3-4.3z"/><path fill="#ea4335" d="M15.7 4.6 20.6 9.5a2 2 0 0 1 0 2.9l-4.9 4.9-2.1-2.1 4.3-4.3-4.3-4.3z"/><circle cx="12" cy="12" r="2.3" fill="#34a853"/></svg>
+        Apps Script
+      </span>
+
+      <span style="display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:5px 11px;font-size:11px;font-weight:600;color:#c9cbd1;">
+        <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16" rx="2" fill="#fff" stroke="#4285f4" stroke-width="1.4"/><rect x="3" y="4.5" width="18" height="4.2" fill="#4285f4"/><text x="12" y="17.5" font-family="Inter,sans-serif" font-size="8.5" font-weight="700" fill="#4285f4" text-anchor="middle">31</text></svg>
+        Google Calendar
+      </span>
+
+      <span style="display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:5px 11px;font-size:11px;font-weight:600;color:#c9cbd1;">
+        <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="5" fill="#97d700"/><text x="12" y="16.5" font-family="Inter,sans-serif" font-size="12" font-weight="800" fill="#1a1a1a" text-anchor="middle">A</text></svg>
+        Apify
+      </span>
+
+      <span style="display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:5px 11px;font-size:11px;font-weight:600;color:#c9cbd1;">
+        <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="#ff5a1f" d="M2 4l9.5 7L21 4z"/><path fill="#ffb199" d="M2 4v14h19V4l-9.5 7z"/></svg>
+        Web3Forms
+      </span>
+
+      <span style="display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:5px 11px;font-size:11px;font-weight:600;color:#c9cbd1;">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="#25d366" aria-hidden="true"><path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38c1.45.79 3.08 1.21 4.79 1.21 5.46 0 9.91-4.45 9.91-9.91s-4.45-9.92-9.91-9.92zm0 18.15c-1.48 0-2.93-.4-4.2-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.26 8.26 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.25-8.24 2.2 0 4.27.86 5.83 2.42a8.19 8.19 0 0 1 2.41 5.83c0 4.54-3.7 8.23-8.24 8.23zm4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.12-.17.25-.64.81-.78.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.02-.38.11-.51.11-.11.25-.29.37-.43.12-.14.17-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.41-.42-.56-.43-.14 0-.31-.01-.47-.01-.17 0-.43.06-.66.31-.23.25-.86.84-.86 2.05 0 1.21.88 2.38 1 2.54.12.17 1.74 2.65 4.22 3.72.59.25 1.05.4 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.15-1.18-.06-.1-.23-.17-.48-.29z"/></svg>
+        WhatsApp
+      </span>
+
+    </div>
+    <p style="text-align:center;font-size:10.5px;color:#6b6d73;margin:14px 0 0;">© 2026 HabiClic · Barcelona</p>
+  </div>
+</footer>
 
 <script>
   var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxVz1wobYSJD4uN7irJMzrjOsle7qMrDPFces31LszXDdwrqahcjtEdvfD-n3wsstJM/exec';
@@ -1197,7 +1335,7 @@ this.attribute(att));if(0===node.children.length||node.children.every(function(e
     if (propiedad) cargarHilo(propiedad);
     else {
       document.getElementById('hiloSinPropiedad').style.display = '';
-      ['hiloCabecera','hiloFicha','hiloPrevisita','hiloLeads','hiloCalendario','hiloCandidatos'].forEach(function(id){
+      ['hiloCabecera','hiloFicha','hiloPrevisita','hiloLeads','hiloCalendario','hiloCandidatos','hiloInformes','hiloInformeSeleccionado'].forEach(function(id){
         document.getElementById(id).style.display = 'none';
       });
     }
@@ -1211,7 +1349,7 @@ this.attribute(att));if(0===node.children.length||node.children.every(function(e
   }
 
   function cargarHilo(propiedad){
-    ['hiloCabecera','hiloFicha','hiloPrevisita','hiloLeads','hiloCalendario','hiloCandidatos'].forEach(function(id){
+    ['hiloCabecera','hiloFicha','hiloPrevisita','hiloLeads','hiloCalendario','hiloCandidatos','hiloInformes','hiloInformeSeleccionado'].forEach(function(id){
       document.getElementById(id).style.display = '';
     });
     document.getElementById('hiloSinPropiedad').style.display = 'none';
@@ -1221,6 +1359,8 @@ this.attribute(att));if(0===node.children.length||node.children.every(function(e
     document.getElementById('hiloLeadsContenido').innerHTML = '<div class="loading-hilo">Cargando…</div>';
     document.getElementById('hiloCalendarioContenido').innerHTML = '<div class="loading-hilo">Cargando…</div>';
     document.getElementById('hiloCandidatosContenido').innerHTML = '<div class="loading-hilo">Cargando…</div>';
+    document.getElementById('hiloInformesContenido').innerHTML = '<div class="loading-hilo">Cargando…</div>';
+    document.getElementById('hiloInformeSeleccionadoContenido').innerHTML = '<div class="loading-hilo">Cargando…</div>';
 
     fetchJsonHilo(PISOS_SCRIPT_URL_HILO + '?tipo=pisos').then(function(pisosResp){
       var pisos = (pisosResp && pisosResp.success && Array.isArray(pisosResp.data)) ? pisosResp.data : [];
@@ -1228,7 +1368,7 @@ this.attribute(att));if(0===node.children.length||node.children.every(function(e
 
       if (!activo) {
         document.getElementById('hiloCabeceraContenido').innerHTML = '<div class="hint" style="color:#8c2b2b;">No se encontró ningún activo con el identificador "' + escHilo(propiedad) + '" en la hoja de Pisos. Si es una propiedad antigua (de antes de este sistema), es normal que no tenga hilo todavía.</div>';
-        ['hiloFicha','hiloPrevisita','hiloLeads','hiloCalendario','hiloCandidatos'].forEach(function(id){ document.getElementById(id).style.display = 'none'; });
+        ['hiloFicha','hiloPrevisita','hiloLeads','hiloCalendario','hiloCandidatos','hiloInformes','hiloInformeSeleccionado'].forEach(function(id){ document.getElementById(id).style.display = 'none'; });
         return;
       }
 
@@ -1240,13 +1380,16 @@ this.attribute(att));if(0===node.children.length||node.children.every(function(e
         fetchJsonHilo(SCRIPT_URL + '?action=get_ficha_tecnica&propiedad=' + encodeURIComponent(propiedad)),
         fetchJsonHilo(PISOS_SCRIPT_URL_HILO + '?tipo=formularios_leads'),
         fetchJsonHilo(PISOS_SCRIPT_URL_HILO + '?tipo=leads'),
-        fetchJsonHilo(PISOS_SCRIPT_URL_HILO)
+        fetchJsonHilo(PISOS_SCRIPT_URL_HILO),
+        fetchJsonHilo(SCRIPT_URL + '?action=list_candidatos&propiedad=' + encodeURIComponent(propiedad))
       ]).then(function(res){
         pintarFichaHilo(res[0] || {}, res[1] || {});
         pintarPrevisitaHilo(res[2], piso);
         var leadsDelPiso = pintarLeadsHilo(res[3], piso);
         pintarCalendarioHilo(leadsDelPiso);
         pintarCandidatosHilo(res[4], piso);
+        pintarInformesHilo(res[5]);
+        pintarInformeSeleccionadoHilo(res[5]);
       });
     });
   }
@@ -1300,6 +1443,46 @@ this.attribute(att));if(0===node.children.length||node.children.every(function(e
     document.getElementById('hiloPrevisitaContenido').innerHTML = html;
   }
 
+  // Convierte un valor de "Día visita" (fecha ISO tipo
+  // "2026-12-20T23:00:00.000Z") en texto legible en español, p.ej.
+  // "jueves 15 de diciembre". Si no se puede interpretar como fecha,
+  // se devuelve el valor tal cual (por compatibilidad con datos antiguos).
+  function formatDiaVisitaHilo(valor){
+    if (!valor) return '';
+    var d = new Date(valor);
+    if (isNaN(d.getTime())) return String(valor);
+    var dias = ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+    var meses = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+    return dias[d.getDay()] + ' ' + d.getDate() + ' de ' + meses[d.getMonth()];
+  }
+
+  // Envuelve una lista de filas (ya en HTML) en un bloque plegable
+  // (desplegable), con un botón que la abre/cierra. countLabel es el
+  // texto del botón (sin el número, que se añade solo).
+  var _hiloFoldSeq = 0;
+  function bloquePlegableHilo(filasHtml, countLabel, count, abiertoPorDefecto){
+    var id = 'hiloFold' + (_hiloFoldSeq++);
+    var abierto = !!abiertoPorDefecto;
+    return '<div class="hilo-fold">' +
+      '<button type="button" class="hilo-fold-btn" data-target="' + id + '">' +
+        '<span class="hilo-fold-caret">' + (abierto ? '▾' : '▸') + '</span>' +
+        escHilo(countLabel) + ' (' + count + ')' +
+      '</button>' +
+      '<div class="hilo-fold-body" id="' + id + '" style="display:' + (abierto ? '' : 'none') + ';">' + filasHtml + '</div>' +
+    '</div>';
+  }
+
+  document.addEventListener('click', function(e){
+    var btn = e.target && e.target.closest ? e.target.closest('.hilo-fold-btn') : null;
+    if (!btn) return;
+    var body = document.getElementById(btn.getAttribute('data-target'));
+    if (!body) return;
+    var abierto = body.style.display !== 'none';
+    body.style.display = abierto ? 'none' : '';
+    var caret = btn.querySelector('.hilo-fold-caret');
+    if (caret) caret.textContent = abierto ? '▸' : '▾';
+  });
+
   function pintarLeadsHilo(leadsResp, piso){
     var leads = (leadsResp && leadsResp.success && Array.isArray(leadsResp.data)) ? leadsResp.data : [];
     var delPiso = leads.filter(function(l){ return String(l['Piso interés'] || '').trim() === piso; });
@@ -1317,11 +1500,12 @@ this.attribute(att));if(0===node.children.length||node.children.every(function(e
     if (delPiso.length === 0) {
       html += '<div class="empty-hilo">Todavía no ha llegado ningún lead de WhatsApp para este piso.</div>';
     } else {
+      var filasLeads = '';
       delPiso.forEach(function(l){
         var sema = l['Semáforo'] || '';
         var esRechazado = sema === 'rojo';
-        var visita = (l['Día visita'] || l['Hora visita']) ? '<span class="visita-tag">📅 ' + escHilo(l['Día visita'] || '') + (l['Hora visita'] ? ' · ' + escHilo(l['Hora visita']) : '') + '</span>' : '';
-        html += '<div class="lead-row' + (esRechazado ? ' es-rechazado' : '') + '">' +
+        var visita = (l['Día visita'] || l['Hora visita']) ? '<span class="visita-tag">📅 ' + escHilo(formatDiaVisitaHilo(l['Día visita'])) + (l['Hora visita'] ? ' · ' + escHilo(l['Hora visita']) : '') + '</span>' : '';
+        filasLeads += '<div class="lead-row' + (esRechazado ? ' es-rechazado' : '') + '">' +
           '<span class="lead-dot ' + escHilo(sema) + '"></span>' +
           '<span>' + escHilo(l['Fecha'] ? new Date(l['Fecha']).toLocaleDateString('es-ES') : '') + '</span>' +
           '<span class="tel">' + escHilo(l['Teléfono'] || '') + '</span>' +
@@ -1329,6 +1513,7 @@ this.attribute(att));if(0===node.children.length||node.children.every(function(e
           visita +
         '</div>';
       });
+      html += bloquePlegableHilo(filasLeads, 'Ver listado de números', delPiso.length, false);
     }
     document.getElementById('hiloLeadsContenido').innerHTML = html;
     return delPiso;
@@ -1340,9 +1525,12 @@ this.attribute(att));if(0===node.children.length||node.children.every(function(e
     if (conCita.length === 0) {
       html = '<div class="empty-hilo">No hay visitas agendadas todavía para este piso.</div>';
     } else {
+      var filasCita = '';
       conCita.forEach(function(l){
-        html += '<div class="calendario-row"><span class="fecha">' + escHilo(l['Día visita'] || 'Sin día') + '</span><span>' + escHilo(l['Hora visita'] || 'Sin hora') + '</span><span class="tel">' + escHilo(l['Teléfono'] || '') + '</span></div>';
+        var fechaTxt = l['Día visita'] ? formatDiaVisitaHilo(l['Día visita']) : 'Sin día';
+        filasCita += '<div class="calendario-row"><span class="fecha">' + escHilo(fechaTxt) + '</span><span>' + escHilo(l['Hora visita'] || 'Sin hora') + '</span><span class="tel">' + escHilo(l['Teléfono'] || '') + '</span></div>';
       });
+      html = bloquePlegableHilo(filasCita, 'Ver visitas', conCita.length, true);
     }
     document.getElementById('hiloCalendarioContenido').innerHTML = html;
   }
@@ -1369,6 +1557,69 @@ this.attribute(att));if(0===node.children.length||node.children.every(function(e
     }
     html += '<div style="margin-top:14px;"><a class="ir-valorar" href="index.html#valoracion" target="_blank" rel="noopener">→ Ir al panel de valoración para marcar el elegido</a></div>';
     document.getElementById('hiloCandidatosContenido').innerHTML = html;
+  }
+
+  // Informes (Comparativa / análisis individual de inquilino) de este piso,
+  // tal cual los ve el paso "Panel de documentos" de GESTION -- mismo
+  // backend (SCRIPT_URL), acción "list_candidatos" filtrada por propiedad.
+  function pintarInformesHilo(list){
+    var informes = Array.isArray(list) ? list.slice() : [];
+    var html = '';
+    if (informes.length === 0) {
+      html = '<div class="empty-hilo">Todavía no se ha colgado ningún informe (Comparativa / análisis individual) para este piso.</div>';
+    } else {
+      informes.sort(function(a, b){
+        var da = a.updatedAt ? new Date(a.updatedAt).getTime() : 0;
+        var db = b.updatedAt ? new Date(b.updatedAt).getTime() : 0;
+        return db - da;
+      });
+      informes.forEach(function(c){
+        var estado = String(c.estado || '').trim().toLowerCase() || 'pendiente';
+        var estadoLabel = estado === 'aceptado' ? 'Aceptado' : (estado === 'rechazado' ? 'Rechazado' : 'Pendiente');
+        var fecha = c.updatedAt ? new Date(c.updatedAt) : null;
+        var fechaTxt = (fecha && !isNaN(fecha)) ? fecha.toLocaleDateString('es-ES') : '';
+        var nombre = c.nombre || c.nombre_corto || 'Sin nombre';
+        var verLink = c.url ? '<a class="ver-informe" href="informes/' + escHilo(c.url) + '" target="_blank" rel="noopener">→ Ver informe</a>' : '';
+        html += '<div class="informe-fila">' +
+          '<strong>' + escHilo(nombre) + '</strong>' +
+          '<span class="mini-badge ' + escHilo(estado) + '">' + escHilo(estadoLabel) + '</span>' +
+          (fechaTxt ? '<span style="color:var(--muted);">' + escHilo(fechaTxt) + '</span>' : '') +
+          verLink +
+        '</div>';
+      });
+    }
+    document.getElementById('hiloInformesContenido').innerHTML = html;
+  }
+
+  // El/los informe(s) con el check verde ("Aceptado") en Informes: es el
+  // que se considera elegido para este piso y el que se fusionará con el
+  // contrato en el Motor de Contrato.
+  function pintarInformeSeleccionadoHilo(list){
+    var informes = Array.isArray(list) ? list.slice() : [];
+    var aceptados = informes.filter(function(c){ return String(c.estado || '').trim().toLowerCase() === 'aceptado'; });
+    var html = '';
+    if (aceptados.length === 0) {
+      html = '<div class="empty-hilo">Todavía no hay ningún informe marcado como "Aceptado" (✓) para este piso.</div>';
+    } else {
+      aceptados.sort(function(a, b){
+        var da = a.updatedAt ? new Date(a.updatedAt).getTime() : 0;
+        var db = b.updatedAt ? new Date(b.updatedAt).getTime() : 0;
+        return db - da;
+      });
+      aceptados.forEach(function(c){
+        var fecha = c.updatedAt ? new Date(c.updatedAt) : null;
+        var fechaTxt = (fecha && !isNaN(fecha)) ? fecha.toLocaleDateString('es-ES') : '';
+        var nombre = c.nombre || c.nombre_corto || 'Sin nombre';
+        var verLink = c.url ? '<a class="ver-informe" href="informes/' + escHilo(c.url) + '" target="_blank" rel="noopener">→ Ver informe</a>' : '';
+        html += '<div class="informe-seleccionado-row">' +
+          '<span class="check">✓</span>' +
+          '<strong>' + escHilo(nombre) + '</strong>' +
+          '<span class="nota">Se fusionará con el contrato' + (fechaTxt ? ' · ' + escHilo(fechaTxt) : '') + '</span>' +
+          verLink +
+        '</div>';
+      });
+    }
+    document.getElementById('hiloInformeSeleccionadoContenido').innerHTML = html;
   }
 
   document.getElementById('cargarBtn').addEventListener('click', function(){
