@@ -466,6 +466,33 @@
   .confirm-delete{background:var(--red);color:var(--white);border-color:var(--red);}
   .confirm-delete:hover{background:#b83838;}
 
+  .queEsGestionBtn{
+    position:fixed;right:24px;bottom:24px;width:56px;height:56px;border-radius:50%;
+    background:var(--navy);color:var(--white);border:none;cursor:pointer;z-index:150;
+    display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;
+    font-family:'Inter',sans-serif;box-shadow:0 10px 24px -8px rgba(22,50,74,0.55);
+    transition:all .2s var(--ease);
+  }
+  .queEsGestionBtn:hover{background:var(--navy-dark);transform:translateY(-2px) scale(1.04);box-shadow:0 14px 30px -8px rgba(22,50,74,0.6);}
+  .queEsGestionOverlay{
+    display:none;position:fixed;inset:0;background:rgba(22,50,74,0.72);
+    z-index:300;align-items:center;justify-content:center;padding:24px;
+  }
+  .queEsGestionOverlay.show{display:flex;}
+  .queEsGestionCard{
+    background:var(--white);border-radius:16px;max-width:920px;width:100%;
+    padding:22px;box-shadow:0 30px 70px -20px rgba(22,50,74,0.5);position:relative;
+  }
+  .queEsGestionCard h3{font-size:19px;color:var(--text);margin-bottom:14px;font-weight:800;}
+  .queEsGestionCard video{width:100%;border-radius:10px;display:block;background:#000;max-height:72vh;}
+  .queEsGestionClose{
+    position:absolute;top:14px;right:14px;width:32px;height:32px;border-radius:50%;
+    background:var(--bg);border:1.5px solid var(--border);color:var(--text);cursor:pointer;
+    font-size:16px;line-height:1;display:flex;align-items:center;justify-content:center;
+    transition:all .2s var(--ease);
+  }
+  .queEsGestionClose:hover{background:var(--red);border-color:var(--red);color:var(--white);}
+
   .reco-detail-overlay{
     display:none;position:fixed;inset:0;background:rgba(22,50,74,0.6);
     z-index:210;align-items:center;justify-content:center;padding:20px;
@@ -10655,6 +10682,40 @@
       });
     })
     .catch(function(){ /* backend inalcanzable — el panel se queda como está */ });
+})();
+</script>
+
+<button type="button" class="queEsGestionBtn" id="queEsGestionBtn" title="¿Qué es GESTIÓN?">?</button>
+<div class="queEsGestionOverlay" id="queEsGestionOverlay">
+  <div class="queEsGestionCard">
+    <button type="button" class="queEsGestionClose" id="queEsGestionClose">✕</button>
+    <h3>¿Qué es GESTIÓN?</h3>
+    <video id="queEsGestionVideo" controls playsinline preload="none"
+      src="https://res.cloudinary.com/do9fo5gg/video/upload/v1797853214/pgy3gixold0hr1mic9ag.mp4"></video>
+  </div>
+</div>
+<script>
+(function(){
+  var btn = document.getElementById('queEsGestionBtn');
+  var overlay = document.getElementById('queEsGestionOverlay');
+  var closeBtn = document.getElementById('queEsGestionClose');
+  var video = document.getElementById('queEsGestionVideo');
+  if(!btn || !overlay) return;
+  function abrir(){
+    overlay.classList.add('show');
+  }
+  function cerrar(){
+    overlay.classList.remove('show');
+    if(video){ video.pause(); }
+  }
+  btn.addEventListener('click', abrir);
+  if(closeBtn) closeBtn.addEventListener('click', cerrar);
+  overlay.addEventListener('click', function(e){
+    if(e.target === overlay) cerrar();
+  });
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'Escape' && overlay.classList.contains('show')) cerrar();
+  });
 })();
 </script>
 
