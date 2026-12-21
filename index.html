@@ -1123,12 +1123,14 @@
   .vcal-visita-item.origen-l{border-left-color:#1a7d44;}
   .vcal-visita-item.origen-v{border-left-color:#6b3fa0;}
   .vcal-visita-item.origen-super{border-left-color:#8a3fc9;}
+  .vcal-visita-item.origen-informes{border-left-color:var(--orange);}
   .vcal-visita-item:hover{border-color:var(--navy);}
   .vcal-visita-item.realizada{opacity:.65;}
   .vcal-visita-hora{display:inline-block;background:var(--gold-dark);color:#fff;font-size:11px;font-weight:800;padding:2px 8px;border-radius:6px;margin-right:8px;}
   .vcal-visita-hora.alquiler{background:var(--alq-blue-dark);}
   .vcal-visita-hora.origen-l{background:#1a7d44;}
   .vcal-visita-hora.origen-v{background:#6b3fa0;}
+  .vcal-visita-hora.origen-informes{background:var(--orange);color:var(--navy-darker);}
   .vcal-visita-hora.origen-super{background:#8a3fc9;}
   .vcal-visita-hora.sin-hora{background:var(--muted,#8a8a8a);}
   .trayectoria-btn{margin-top:4px;margin-bottom:8px;}
@@ -10355,22 +10357,61 @@
     return d;
   }
 
+  // Los análisis de inquilino (Informes → Comparativa / informes individuales)
+  // viven en una hoja aparte que no guarda teléfono, solo nombre -- por eso
+  // se enlazan con el resto de la trayectoria comparando nombres (de forma
+  // tolerante a acentos/mayúsculas), no por teléfono como el resto.
+  const INFORMES_TRAYECTORIA_URL = 'https://script.google.com/macros/s/AKfycbxVz1wobYSJD4uN7irJMzrjOsle7qMrDPFces31LszXDdwrqahcjtEdvfD-n3wsstJM/exec';
+  let cachedInformesCandidatos = [];
+  let informesCandidatosLoaded = false;
+  function cargarInformesCandidatos(){
+    if(informesCandidatosLoaded) return Promise.resolve();
+    informesCandidatosLoaded = true;
+    return fetch(INFORMES_TRAYECTORIA_URL + '?action=list_candidatos')
+      .then(r=> r.json())
+      .then(list=>{ if(Array.isArray(list)) cachedInformesCandidatos = list; })
+      .catch(()=>{ /* sin conexión: la trayectoria se queda sin esta parte */ });
+  }
+  function normalizarNombrePersona(s){
+    return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase().replace(/[^a-z\s]/g, '').replace(/\s+/g, ' ').trim();
+  }
+  function nombresCoinciden(a, b){
+    // El "nombre_corto" de Informes a veces solo lleva nombre + primer
+    // apellido (sin el segundo nombre ni el segundo apellido) -- por eso se
+    // compara por palabras (todas las del nombre más corto deben aparecer
+    // en el más largo), no por substring directo.
+    const na = normalizarNombrePersona(a), nb = normalizarNombrePersona(b);
+    if(!na || !nb) return false;
+    if(na === nb) return true;
+    const wa = na.split(' ').filter(Boolean);
+    const wb = nb.split(' ').filter(Boolean);
+    const corto = wa.length <= wb.length ? wa : wb;
+    const largo = wa.length <= wb.length ? wb : wa;
+    if(corto.length < 2) return false; // evita falsos positivos con un solo nombre de pila
+    return corto.every(w => largo.indexOf(w) !== -1);
+  }
+
   function asegurarDatosTrayectoria(){
     const tareas = [];
     if(typeof leadsLoaded !== 'undefined' && !leadsLoaded){ leadsLoaded = true; tareas.push(loadLeads()); }
     if(!ventaLoaded){ ventaLoaded = true; tareas.push(loadPropiedadesVenta().then(()=> loadLeadsVenta())); }
     if(typeof valoracionLoaded !== 'undefined' && !valoracionLoaded){ valoracionLoaded = true; tareas.push(loadCandidates()); }
+    tareas.push(cargarInformesCandidatos());
     return Promise.all(tareas);
   }
 
-  function buscarTrayectoriaPorTelefono(telefonoRef){
+  function buscarTrayectoriaPorTelefono(telefonoRef, nombreRef){
     const digits = normalizarTelefono(telefonoRef);
     if(!digits) return [];
     const eventos = [];
+    const nombresConocidos = [];
+    if(nombreRef) nombresConocidos.push(nombreRef);
 
     const numerosL = getLeadNumberMap();
     cachedLeads.forEach(l=>{
       if(normalizarTelefono(l['Teléfono']) !== digits) return;
+      if(l['Nombre']) nombresConocidos.push(l['Nombre']);
       eventos.push({
         origen: 'L', etiqueta: 'Lead (L · WhatsApp)',
         fecha: parseFechaLead(l['Fecha']), fechaTexto: l['Fecha'] ? formatDate(l['Fecha']) : '—',
@@ -10381,6 +10422,7 @@
     const numerosVenta = numerosEntradaLeadsVenta();
     cachedLeadsVenta.forEach(l=>{
       if(normalizarTelefono(l['Teléfono']) !== digits) return;
+      if(l['Nombre']) nombresConocidos.push(l['Nombre']);
       const operacion = (l['Operación'] || 'Venta').trim() || 'Venta';
       eventos.push({
         origen: 'Idealista', operacion,
@@ -10392,12 +10434,35 @@
 
     allCandidates.forEach(c=>{
       if(normalizarTelefono(c['Teléfono']) !== digits) return;
+      if(c['Nombre']) nombresConocidos.push(c['Nombre']);
       const fechaObj = c['Fecha'] ? new Date(c['Fecha']) : null;
       eventos.push({
         origen: 'Valoracion', etiqueta: 'Ficha completa (Panel de documentos)',
         fecha: (fechaObj && !isNaN(fechaObj)) ? fechaObj : null,
         fechaTexto: c['Fecha'] ? formatDate(c['Fecha']) : '—',
         piso: c['Piso'] || '', trayKey: (c['Fecha'] || '') + '|' + (c['Teléfono'] || '')
+      });
+    });
+
+    // Análisis de inquilino (Informes): se enlazan por nombre, con los
+    // nombres ya vistos arriba para este mismo teléfono (y el nombre con el
+    // que se abrió la trayectoria), y solo una vez por informe.
+    const vistos = new Set();
+    cachedInformesCandidatos.forEach(c=>{
+      const nombreC = c.nombre || c.nombre_corto || '';
+      if(!nombreC) return;
+      const coincide = nombresConocidos.some(n=> nombresCoinciden(n, nombreC));
+      if(!coincide) return;
+      const clave = (c.id || '') + '|' + (c.propiedad || '') + '|' + nombreC;
+      if(vistos.has(clave)) return;
+      vistos.add(clave);
+      const fechaObj = c.updatedAt ? new Date(c.updatedAt) : null;
+      eventos.push({
+        origen: 'Informes',
+        etiqueta: '📊 Análisis de inquilino (Informes)' + (c.estado ? ' · ' + c.estado : ''),
+        fecha: (fechaObj && !isNaN(fechaObj)) ? fechaObj : null,
+        fechaTexto: (fechaObj && !isNaN(fechaObj)) ? formatDate(fechaObj) : '—',
+        piso: c.propiedad || '', informeUrl: c.url || ''
       });
     });
 
@@ -10413,6 +10478,7 @@
   function origenClaseTrayectoria(ev){
     if(ev.origen === 'L') return 'origen-l';
     if(ev.origen === 'Valoracion') return 'origen-v';
+    if(ev.origen === 'Informes') return 'origen-informes';
     if(ev.origen === 'Idealista' && ev.operacion === 'Alquiler') return 'alquiler';
     return '';
   }
@@ -10433,19 +10499,19 @@
     if(!trayectoriaOverlay) return;
     trayectoriaTitleEl.textContent = nombreActual ? ('Trayectoria de ' + nombreActual) : 'Trayectoria';
     trayectoriaSubtitleEl.textContent = telefono ? ('📞 ' + telefono) : '';
-    trayectoriaBodyEl.innerHTML = '<p style="font-size:13.5px;color:var(--muted,#8a8a8a);">Buscando en L, Leads Idealista y el Panel de documentos...</p>';
+    trayectoriaBodyEl.innerHTML = '<p style="font-size:13.5px;color:var(--muted,#8a8a8a);">Buscando en L, Leads Idealista, el Panel de documentos e Informes...</p>';
     trayectoriaOverlay.classList.add('show');
 
     await asegurarDatosTrayectoria();
 
-    const eventos = buscarTrayectoriaPorTelefono(telefono);
+    const eventos = buscarTrayectoriaPorTelefono(telefono, nombreActual);
     if(eventos.length === 0){
-      trayectoriaBodyEl.innerHTML = '<p style="font-size:13.5px;color:var(--muted,#8a8a8a);">No hay más registros con este teléfono en Leads, Leads Idealista ni en el Panel de documentos.</p>';
+      trayectoriaBodyEl.innerHTML = '<p style="font-size:13.5px;color:var(--muted,#8a8a8a);">No hay más registros con este teléfono en Leads, Leads Idealista, el Panel de documentos ni en Informes.</p>';
       return;
     }
     trayectoriaBodyEl.innerHTML = '<div style="display:flex;flex-direction:column;gap:10px;">' + eventos.map((ev, i)=>{
       const esUltimo = i === eventos.length - 1;
-      const puedeIr = !!(ev.numero || ev.trayKey);
+      const puedeIr = !!(ev.numero || ev.trayKey || ev.informeUrl);
       return `
       <div class="vcal-visita-item ${origenClaseTrayectoria(ev)}" data-idx="${i}" style="${puedeIr ? '' : 'cursor:default;opacity:.75;'}">
         <span class="vcal-visita-hora ${origenClaseTrayectoria(ev)}">${escVenta(ev.fechaTexto)}</span>
@@ -10463,7 +10529,11 @@
   window.abrirTrayectoria = abrirTrayectoria;
 
   function irATrayectoria(ev){
-    if(!ev || !(ev.numero || ev.trayKey)) return;
+    if(!ev || !(ev.numero || ev.trayKey || ev.informeUrl)) return;
+    if(ev.origen === 'Informes'){
+      if(ev.informeUrl) window.open('informes/' + ev.informeUrl, '_blank', 'noopener');
+      return;
+    }
     trayectoriaOverlay.classList.remove('show');
     if(ev.origen === 'L'){
       const tabBtn = document.querySelector('.tab-btn[data-tab="leads"]');
