@@ -415,6 +415,8 @@ function construirContratoDocx(docxLib, D, logoBuf, selloBuf) {
   }
 
   function selloMargen() {
+    // Este es el logo/sello de abogados de la derecha del documento (no es
+    // el logo de AG Núñez de la cabecera) — Fer lo quiere mantener.
     return new Paragraph({
       children: [
         new ImageRun({
@@ -436,12 +438,10 @@ function construirContratoDocx(docxLib, D, logoBuf, selloBuf) {
   const pageHeader = new Header({
     children: [
       new Paragraph({
+        // Texto "FINCAS A.G. NÚÑEZ, S.L." quitado de la cabecera a
+        // petición de Fer (antes ya se había quitado el logo de aquí).
         tabStops: [{ type: TabStopType.RIGHT, position: TabStopPosition.MAX }],
-        children: [
-          new ImageRun({ data: logoBuf, transformation: { width: 92, height: 36 }, type: 'png' }),
-          new TextRun({ text: '\t' }),
-          new TextRun({ text: 'FINCAS A.G. NÚÑEZ, S.L.', font: FONT_HEAD, bold: true, size: 18, color: NAVY }),
-        ]
+        children: []
       }),
       new Paragraph({
         border: { bottom: { color: ORANGE, space: 6, style: BorderStyle.SINGLE, size: 10 } },
@@ -459,13 +459,10 @@ function construirContratoDocx(docxLib, D, logoBuf, selloBuf) {
         children: []
       }),
       new Paragraph({
+        // Línea de texto del pie ("Fincas A.G. Núñez, S.L. · NIF ... ·
+        // Página X de Y") quitada a petición de Fer.
         alignment: AlignmentType.CENTER,
-        children: [
-          new TextRun({ text: 'Fincas A.G. Núñez, S.L.  ·  NIF B60465804  ·  Calle Mallorca, 615, 08026 Barcelona  ·  Página ', font: FONT_BODY, size: 15, color: MUTED }),
-          new TextRun({ children: [PageNumber.CURRENT], font: FONT_BODY, size: 15, color: MUTED }),
-          new TextRun({ text: ' de ', font: FONT_BODY, size: 15, color: MUTED }),
-          new TextRun({ children: [PageNumber.TOTAL_PAGES], font: FONT_BODY, size: 15, color: MUTED }),
-        ]
+        children: []
       })
     ]
   });
