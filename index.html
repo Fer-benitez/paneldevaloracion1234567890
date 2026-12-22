@@ -1365,19 +1365,54 @@
     background:#ff4d4d;color:#fff;
   }
   .peligro-toggle-btn{
-    background:#2a0000;color:#ff8a8a;border:1.5px solid #ff4d4d;
-    padding:7px 12px;border-radius:7px;font-weight:700;font-size:11.5px;cursor:pointer;
-    font-family:'Inter',sans-serif;margin-top:6px;
+    display:inline-flex;align-items:center;gap:6px;
+    background:transparent;color:#b45555;border:1.3px solid rgba(255,77,77,0.35);
+    padding:5px 7px;border-radius:999px;font-weight:700;font-size:11px;cursor:pointer;
+    font-family:'Inter',sans-serif;margin-top:6px;vertical-align:middle;
+    max-width:28px;overflow:hidden;white-space:nowrap;
+    transition:max-width .22s ease, background .2s ease, color .2s ease, border-color .2s ease, padding .2s ease;
   }
-  .peligro-toggle-btn:hover{background:#ff4d4d;color:#fff;}
-  .peligro-toggle-btn.is-peligroso{background:#ff4d4d;color:#fff;border-color:#ff4d4d;}
+  .peligro-toggle-btn .peligro-toggle-icon{flex:none;font-size:13px;line-height:1;}
+  .peligro-toggle-btn .peligro-toggle-text{opacity:0;transition:opacity .12s ease;}
+  .peligro-toggle-btn:hover, .peligro-toggle-btn:focus-visible{
+    max-width:230px;padding:7px 12px;background:#2a0000;color:#ff8a8a;border-color:#ff4d4d;
+  }
+  .peligro-toggle-btn:hover .peligro-toggle-text, .peligro-toggle-btn:focus-visible .peligro-toggle-text{opacity:1;}
+  .peligro-toggle-btn.is-peligroso{
+    max-width:230px;padding:7px 12px;background:#ff4d4d;color:#fff;border-color:#ff4d4d;
+  }
+  .peligro-toggle-btn.is-peligroso .peligro-toggle-text{opacity:1;}
+  .peligro-toggle-btn.is-peligroso:hover{background:#ff2222;}
+  .peligro-nota-telefono{font-weight:800;color:#ff4d4d;font-size:15px;margin-bottom:2px;}
+  .peligro-nota-textarea{
+    width:100%;min-height:90px;resize:vertical;border:1.5px solid var(--border);
+    border-radius:8px;padding:10px 12px;font-family:'Inter',sans-serif;font-size:13px;
+    margin-top:6px;color:var(--text);
+  }
+  .peligro-nota-textarea:focus{outline:none;border-color:#ff4d4d;}
+  .peligro-nota-acciones{display:flex;gap:10px;justify-content:flex-end;margin-top:16px;}
+  .peligro-nota-cancelar{
+    background:var(--bg);border:1.5px solid var(--border);color:var(--muted);
+    padding:9px 16px;border-radius:8px;font-weight:700;font-size:13px;cursor:pointer;
+    font-family:'Inter',sans-serif;
+  }
+  .peligro-nota-cancelar:hover{background:var(--border);}
+  .peligro-nota-confirmar{
+    background:#ff4d4d;border:1.5px solid #ff4d4d;color:#fff;
+    padding:9px 16px;border-radius:8px;font-weight:800;font-size:13px;cursor:pointer;
+    font-family:'Inter',sans-serif;
+  }
+  .peligro-nota-confirmar:hover{background:#ff2222;}
   .peligro-fab{
-    position:fixed;right:18px;bottom:18px;z-index:300;
+    position:fixed;right:22px;bottom:84px;z-index:300;
     background:#0a0a0a;color:#ff4d4d;border:1.5px solid #ff4d4d;
     padding:11px 16px;border-radius:999px;font-weight:800;font-size:12.5px;
     cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,0.3);font-family:'Inter',sans-serif;
   }
   .peligro-fab:hover{background:#ff4d4d;color:#fff;}
+  @media (max-width:700px){
+    .peligro-fab{right:16px;bottom:72px;padding:9px 13px;font-size:11.5px;}
+  }
   .peligro-lista-item{
     display:flex;justify-content:space-between;align-items:flex-start;gap:10px;
     background:#0a0a0a;color:#f5f5f5;border-radius:9px;padding:12px 14px;margin-bottom:10px;
@@ -3078,6 +3113,22 @@
   </div>
 </div>
 
+<!-- NUEVO (22 dic 2026): cuadro para escribir el motivo al marcar un
+     teléfono como peligroso, en vez del prompt() nativo del navegador. -->
+<div class="reco-detail-overlay" id="peligroNotaOverlay">
+  <div class="reco-detail-card" style="max-width:420px;">
+    <button class="reco-detail-close" id="peligroNotaClose" type="button">✕</button>
+    <h2>⚠️ Marcar como peligroso</h2>
+    <p class="peligro-nota-telefono" id="peligroNotaTelefono"></p>
+    <p class="reco-detail-subtitle" style="margin-bottom:0;">Motivo: documentos falsificados, suplantación de identidad, números distintos para el mismo lead...</p>
+    <textarea class="peligro-nota-textarea" id="peligroNotaTexto" placeholder="Escribe aquí el motivo (opcional, pero recomendado)..."></textarea>
+    <div class="peligro-nota-acciones">
+      <button type="button" class="peligro-nota-cancelar" id="peligroNotaCancelar">Cancelar</button>
+      <button type="button" class="peligro-nota-confirmar" id="peligroNotaConfirmar">⚠️ Marcar como peligroso</button>
+    </div>
+  </div>
+</div>
+
 <button id="backToTopBtn" class="back-to-top" aria-label="Volver arriba" title="Volver arriba">↑</button>
 
 <footer class="agn-credits-footer" style="margin-top:40px;background:#15171b;color:#f3f5fa;padding:30px 20px 22px;font-family:'Inter',sans-serif;-webkit-font-smoothing:antialiased;">
@@ -3219,7 +3270,47 @@
       .sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
   }
 
-  window.PeligroTel = { cargar, es, nota, marcar, quitar, listar, normalizar };
+  // NUEVO (22 dic 2026): cuadro propio (en vez de prompt() nativo) para
+  // preguntar el motivo al marcar un teléfono como peligroso. Devuelve una
+  // promesa: el texto escrito, '' si lo deja en blanco, o null si cancela.
+  function pedirNota(telefono){
+    return new Promise((resolve)=>{
+      const overlay = document.getElementById('peligroNotaOverlay');
+      const telEl = document.getElementById('peligroNotaTelefono');
+      const txt = document.getElementById('peligroNotaTexto');
+      const btnOk = document.getElementById('peligroNotaConfirmar');
+      const btnCancel = document.getElementById('peligroNotaCancelar');
+      const btnClose = document.getElementById('peligroNotaClose');
+      if(!overlay || !telEl || !txt || !btnOk || !btnCancel || !btnClose){
+        resolve(prompt('¿Por qué se marca este teléfono como peligroso? (documentos falsificados, suplantación...)', '') || '');
+        return;
+      }
+      telEl.textContent = 'Teléfono: ' + (telefono || '—');
+      txt.value = '';
+      overlay.classList.add('show');
+      setTimeout(()=> txt.focus(), 50);
+      function cerrar(valor){
+        overlay.classList.remove('show');
+        btnOk.removeEventListener('click', onOk);
+        btnCancel.removeEventListener('click', onCancel);
+        btnClose.removeEventListener('click', onCancel);
+        overlay.removeEventListener('click', onOverlayClick);
+        document.removeEventListener('keydown', onKeydown);
+        resolve(valor);
+      }
+      function onOk(){ cerrar(txt.value.trim()); }
+      function onCancel(){ cerrar(null); }
+      function onOverlayClick(e){ if(e.target === overlay) onCancel(); }
+      function onKeydown(e){ if(e.key === 'Escape') onCancel(); }
+      btnOk.addEventListener('click', onOk);
+      btnCancel.addEventListener('click', onCancel);
+      btnClose.addEventListener('click', onCancel);
+      overlay.addEventListener('click', onOverlayClick);
+      document.addEventListener('keydown', onKeydown);
+    });
+  }
+
+  window.PeligroTel = { cargar, es, nota, marcar, quitar, listar, normalizar, pedirNota };
   cargar();
 })();
 </script>
@@ -4120,7 +4211,7 @@
             ${(c['Nombre completo 2'] || c['DNI/NIE 2']) ? `<div class="data-row"><span>2º titular</span><span>${c['Nombre completo 2'] || '—'}${c['DNI/NIE 2'] ? ' · ' + c['DNI/NIE 2'] : ''}</span></div>` : ''}
             <div class="data-row"><span>Teléfono</span><span>${c['Teléfono'] || '—'}</span></div>
             ${c['Teléfono'] ? `<button class="trayectoria-btn edit-reco-btn" style="width:auto;padding:6px 12px;font-size:11.5px;">🧭 Ver trayectoria de este lead</button>` : ''}
-            ${c['Teléfono'] ? `<button type="button" class="peligro-toggle-btn ${esPeligroso ? 'is-peligroso' : ''}" style="width:auto;">${esPeligroso ? '✓ Quitar marca de peligroso' : '⚠️ Marcar como peligroso'}</button>` : ''}
+            ${c['Teléfono'] ? `<button type="button" class="peligro-toggle-btn ${esPeligroso ? 'is-peligroso' : ''}" style="width:auto;" title="${esPeligroso ? 'Quitar marca de peligroso' : 'Marcar como peligroso'}"><span class="peligro-toggle-icon">${esPeligroso ? '✓' : '⚠️'}</span><span class="peligro-toggle-text">${esPeligroso ? 'Quitar marca de peligroso' : 'Marcar como peligroso'}</span></button>` : ''}
             <div class="data-row"><span>Email</span><span>${c['Email'] || '—'}</span></div>
             <div class="data-row"><span>Personas / Mascotas</span><span>${c['Nº personas'] || '—'} · ${c['Mascotas'] || '—'}</span></div>
             <div class="data-row"><span>Garantías</span><span>${c['Garantías'] || '—'}</span></div>
@@ -4267,7 +4358,8 @@
             if(!confirm('¿Quitar la marca de peligroso de este teléfono?')) return;
             await window.PeligroTel.quitar(c['Teléfono']);
           } else {
-            const notaPeligro = prompt('¿Por qué se marca este teléfono como peligroso? (documentos falsificados, suplantación...)', '') || '';
+            const notaPeligro = await window.PeligroTel.pedirNota(c['Teléfono']);
+            if(notaPeligro === null) return; // cancelado
             await window.PeligroTel.marcar(c['Teléfono'], notaPeligro);
           }
         });
@@ -6112,7 +6204,7 @@
           <button class="del-btn">Eliminar</button>
         </div>
         ${l['Teléfono'] ? `<button class="trayectoria-btn edit-reco-btn" style="width:auto;padding:6px 12px;margin-top:8px;font-size:11.5px;">🧭 Ver trayectoria</button>` : ''}
-        ${l['Teléfono'] ? `<button type="button" class="peligro-toggle-btn ${esPeligroso ? 'is-peligroso' : ''}">${esPeligroso ? '✓ Quitar marca de peligroso' : '⚠️ Marcar como peligroso'}</button>` : ''}
+        ${l['Teléfono'] ? `<button type="button" class="peligro-toggle-btn ${esPeligroso ? 'is-peligroso' : ''}" title="${esPeligroso ? 'Quitar marca de peligroso' : 'Marcar como peligroso'}"><span class="peligro-toggle-icon">${esPeligroso ? '✓' : '⚠️'}</span><span class="peligro-toggle-text">${esPeligroso ? 'Quitar marca de peligroso' : 'Marcar como peligroso'}</span></button>` : ''}
       `;
       const trayBtnL = card.querySelector('.trayectoria-btn');
       if(trayBtnL){
@@ -6125,7 +6217,8 @@
             if(!confirm('¿Quitar la marca de peligroso de este teléfono?')) return;
             await window.PeligroTel.quitar(l['Teléfono']);
           } else {
-            const notaPeligro = prompt('¿Por qué se marca este teléfono como peligroso? (documentos falsificados, suplantación...)', '') || '';
+            const notaPeligro = await window.PeligroTel.pedirNota(l['Teléfono']);
+            if(notaPeligro === null) return; // cancelado
             await window.PeligroTel.marcar(l['Teléfono'], notaPeligro);
           }
         });
