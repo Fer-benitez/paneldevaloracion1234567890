@@ -7189,6 +7189,13 @@
   // luego tocar el mapa para ajustarlo si hace falta. Nunca bloquea la pantalla:
   // si no la encuentra, avisa en un texto (statusErr) sin usar alert(), para que
   // se pueda seguir escribiendo otra forma de la dirección o tocar el mapa.
+  // Caja que acota el área metropolitana de Barcelona (Barcelonès, Baix
+  // Llobregat, Maresme, Vallès cercano) para el parámetro "viewbox" de
+  // Nominatim. Arreglo del 22 dic 2026: sin esto, una búsqueda como
+  // "duero 2" podía devolver una calle con ese nombre en cualquier otro
+  // punto de España (ej. Cubelles) en vez de la de Barcelona, porque
+  // Nominatim no tenía ninguna pista de dónde buscar primero.
+  const BCN_VIEWBOX = '1.90,41.50,2.30,41.25'; // left,top,right,bottom (lon,lat,lon,lat)
   async function geocodarDireccion(direccion, btn, statusEl, statusErr){
     if(!direccion){ if(statusErr) statusErr('Escribe primero una dirección.'); return; }
     const textoOriginal = btn.textContent;
@@ -7197,20 +7204,27 @@
     if(statusErr) statusErr('');
     try{
       const q = encodeURIComponent(direccion + ', Barcelona, España');
-      const resp = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=es&q=' + q);
+      const resp = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=es&viewbox=' + BCN_VIEWBOX + '&bounded=1&q=' + q);
       const results = await resp.json();
       if(results && results.length > 0){
         const lat = parseFloat(results[0].lat), lng = parseFloat(results[0].lon);
         if(statusEl) statusEl(lat, lng);
         return { lat, lng };
       } else {
-        if(statusErr) statusErr('No se encontró "'+direccion+'". Prueba a escribirla de otra forma (ej. sin el número, o "Carrer de..." en vez de "Calle...") o toca el mapa para colocar el pin a mano.');
+        if(statusErr) statusErr('No se encontró "'+direccion+'" en Barcelona. Prueba a escribirla de otra forma (ej. sin el número, o "Carrer de..." en vez de "Calle...") o toca el mapa para colocar el pin a mano.');
       }
     } catch(err){
       if(statusErr) statusErr('No se pudo buscar (revisa tu conexión), o toca el mapa para colocar el pin a mano.');
+    } finally {
+      // Arreglo del 22 dic 2026: antes, si la búsqueda tenía éxito, el
+      // "return" de arriba salía de la función sin pasar por aquí y el
+      // botón se quedaba congelado en "Buscando..." para siempre -- había
+      // que refrescar la página para poder volver a buscar. Con el botón
+      // reseteado siempre (éxito, error o fallo), se puede buscar las
+      // veces que haga falta sin recargar nada.
+      btn.disabled = false;
+      btn.textContent = textoOriginal;
     }
-    btn.disabled = false;
-    btn.textContent = textoOriginal;
   }
 
   const pvBuscarEstado = document.getElementById('pvBuscarEstado');
@@ -7461,7 +7475,7 @@
     if(!direccion) return null;
     try{
       const q = encodeURIComponent(direccion + (extra ? (', ' + extra) : '') + ', Barcelona, España');
-      const resp = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=es&q=' + q);
+      const resp = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=es&viewbox=' + BCN_VIEWBOX + '&bounded=1&q=' + q);
       const results = await resp.json();
       if(results && results.length > 0){
         return { lat: parseFloat(results[0].lat), lng: parseFloat(results[0].lon) };
