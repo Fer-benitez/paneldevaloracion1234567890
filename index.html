@@ -1384,6 +1384,15 @@
   .peligro-toggle-btn.is-peligroso .peligro-toggle-text{opacity:1;}
   .peligro-toggle-btn.is-peligroso:hover{background:#ff2222;}
   .peligro-nota-telefono{font-weight:800;color:#ff4d4d;font-size:15px;margin-bottom:2px;}
+  .peligro-nota-label{
+    display:block;font-size:11.5px;font-weight:700;color:var(--muted);
+    margin-top:12px;margin-bottom:4px;text-transform:uppercase;letter-spacing:0.02em;
+  }
+  .peligro-nota-input{
+    width:100%;border:1.5px solid var(--border);border-radius:8px;
+    padding:8px 12px;font-family:'Inter',sans-serif;font-size:13px;color:var(--text);
+  }
+  .peligro-nota-input:focus{outline:none;border-color:#ff4d4d;}
   .peligro-nota-textarea{
     width:100%;min-height:90px;resize:vertical;border:1.5px solid var(--border);
     border-radius:8px;padding:10px 12px;font-family:'Inter',sans-serif;font-size:13px;
@@ -3130,7 +3139,12 @@
     <button class="reco-detail-close" id="peligroNotaClose" type="button">✕</button>
     <h2>⚠️ Marcar como peligroso</h2>
     <p class="peligro-nota-telefono" id="peligroNotaTelefono"></p>
-    <p class="reco-detail-subtitle" style="margin-bottom:0;">Motivo: documentos falsificados, suplantación de identidad, números distintos para el mismo lead...</p>
+    <label class="peligro-nota-label">Nombre completo (opcional)</label>
+    <input type="text" class="peligro-nota-input" id="peligroNotaNombre" placeholder="Nombre y apellidos">
+    <label class="peligro-nota-label">DNI / NIE (opcional)</label>
+    <input type="text" class="peligro-nota-input" id="peligroNotaDni" placeholder="Si se conoce -- avisa igual aunque cambie de teléfono">
+    <label class="peligro-nota-label">Motivo</label>
+    <p class="reco-detail-subtitle" style="margin-bottom:0;">Documentos falsificados, suplantación de identidad, números distintos para el mismo lead...</p>
     <textarea class="peligro-nota-textarea" id="peligroNotaTexto" placeholder="Escribe aquí el motivo (opcional, pero recomendado)..."></textarea>
     <div class="peligro-nota-acciones">
       <button type="button" class="peligro-nota-cancelar" id="peligroNotaCancelar">Cancelar</button>
@@ -3229,11 +3243,18 @@
 <script>
 (function(){
   const PELIGRO_URL = 'https://script.google.com/macros/s/AKfycbzwJe2nw_bpxIqsZKvW3mj1eMkG4OkTSPYjrkD6BvPbXze5Q1z0e90kUMqcsB-k-hlgMw/exec';
-  let mapa = {}; // teléfono normalizado -> {nota, fecha}
+  let mapa = {}; // teléfono normalizado -> {nota, fecha, nombre, dni}
+  // NUEVO (22 dic 2026): además de por teléfono, se puede marcar a alguien
+  // como peligroso con su DNI/NIE. Así, si reaparece con OTRO teléfono (lo
+  // típico al falsificar documentos), se detecta igual por el DNI/NIE y
+  // salta la misma alerta. dniMapa guarda, por DNI/NIE normalizado, la
+  // primera entrada encontrada con ese DNI.
+  let dniMapa = {};
   let cargado = false;
   let promesaCarga = null;
 
   function normalizar(t){ return String(t || '').replace(/\s+/g, '').trim(); }
+  function normalizarDni(d){ return String(d || '').toUpperCase().replace(/[^A-Z0-9]/g, '').trim(); }
 
   function cargar(){
     if(cargado) return Promise.resolve(mapa);
@@ -3241,14 +3262,24 @@
     promesaCarga = fetch(PELIGRO_URL + '?tipo=telefonos_peligrosos')
       .then(res => res.json())
       .then(json => {
-        const nuevo = {};
+        const nuevoMapa = {};
+        const nuevoDni = {};
         if(json && json.success && Array.isArray(json.data)){
           json.data.forEach(row => {
             const tel = normalizar(row['Teléfono']);
-            if(tel) nuevo[tel] = { nota: row['Nota'] || '', fecha: row['FechaMarcado'] || '' };
+            const entrada = {
+              nota: row['Nota'] || '',
+              fecha: row['FechaMarcado'] || '',
+              nombre: row['NombreCompleto'] || '',
+              dni: row['DNI_NIE'] || ''
+            };
+            if(tel) nuevoMapa[tel] = entrada;
+            const dniNorm = normalizarDni(entrada.dni);
+            if(dniNorm && !nuevoDni[dniNorm]) nuevoDni[dniNorm] = entrada;
           });
         }
-        mapa = nuevo;
+        mapa = nuevoMapa;
+        dniMapa = nuevoDni;
         cargado = true;
         promesaCarga = null;
         document.dispatchEvent(new Event('peligro-listo'));
@@ -3259,44 +3290,86 @@
   }
 
   function es(telefono){ return !!mapa[normalizar(telefono)]; }
+  function esPorDni(dni){ const d = normalizarDni(dni); return !!(d && dniMapa[d]); }
+  // Comprueba por teléfono O por DNI/NIE -- para detectar a la misma persona
+  // reapareciendo con otro número. datos = {telefono, dni}.
+  function esDatos(datos){
+    datos = datos || {};
+    if(es(datos.telefono)) return true;
+    return esPorDni(datos.dni);
+  }
+  // Devuelve la entrada (nota/nombre/dni/fecha) que coincide con este
+  // teléfono o, si no, con este DNI/NIE -- o null si no hay ninguna.
+  function entradaDatos(datos){
+    datos = datos || {};
+    const porTel = mapa[normalizar(datos.telefono)];
+    if(porTel) return porTel;
+    const d = normalizarDni(datos.dni);
+    return d ? (dniMapa[d] || null) : null;
+  }
   function nota(telefono){ const e = mapa[normalizar(telefono)]; return e ? e.nota : ''; }
 
-  async function marcar(telefono, notaTexto){
+  async function marcar(telefono, notaTexto, nombre, dni){
     const tel = normalizar(telefono);
     if(!tel) return;
-    await fetch(PELIGRO_URL, { method:'POST', mode:'no-cors', body: JSON.stringify({ action:'marcar_telefono_peligroso', telefono: tel, nota: notaTexto || '' }) });
-    mapa[tel] = { nota: notaTexto || '', fecha: new Date().toISOString() };
+    const nombreVal = nombre || '';
+    const dniVal = dni || '';
+    await fetch(PELIGRO_URL, { method:'POST', mode:'no-cors', body: JSON.stringify({ action:'marcar_telefono_peligroso', telefono: tel, nota: notaTexto || '', nombre: nombreVal, dni: dniVal }) });
+    const entrada = { nota: notaTexto || '', fecha: new Date().toISOString(), nombre: nombreVal, dni: dniVal };
+    mapa[tel] = entrada;
+    const dniNorm = normalizarDni(dniVal);
+    if(dniNorm) dniMapa[dniNorm] = entrada;
     document.dispatchEvent(new CustomEvent('peligro-cambiado', { detail:{ telefono: tel } }));
   }
   async function quitar(telefono){
     const tel = normalizar(telefono);
     if(!tel) return;
     await fetch(PELIGRO_URL, { method:'POST', mode:'no-cors', body: JSON.stringify({ action:'quitar_telefono_peligroso', telefono: tel }) });
+    const entrada = mapa[tel];
     delete mapa[tel];
+    if(entrada){
+      const dniNorm = normalizarDni(entrada.dni);
+      // Solo se borra el índice por DNI si ya no queda ningún otro teléfono
+      // marcado con ese mismo DNI.
+      if(dniNorm && dniMapa[dniNorm] === entrada){
+        const sigueExistiendo = Object.keys(mapa).some(t => normalizarDni(mapa[t].dni) === dniNorm);
+        if(!sigueExistiendo) delete dniMapa[dniNorm];
+      }
+    }
     document.dispatchEvent(new CustomEvent('peligro-cambiado', { detail:{ telefono: tel } }));
   }
   function listar(){
-    return Object.keys(mapa).map(tel => ({ telefono: tel, nota: mapa[tel].nota, fecha: mapa[tel].fecha }))
+    return Object.keys(mapa).map(tel => ({ telefono: tel, nota: mapa[tel].nota, fecha: mapa[tel].fecha, nombre: mapa[tel].nombre, dni: mapa[tel].dni }))
       .sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
   }
 
   // NUEVO (22 dic 2026): cuadro propio (en vez de prompt() nativo) para
-  // preguntar el motivo al marcar un teléfono como peligroso. Devuelve una
-  // promesa: el texto escrito, '' si lo deja en blanco, o null si cancela.
-  function pedirNota(telefono){
+  // preguntar el motivo, el nombre completo y el DNI/NIE al marcar un
+  // teléfono como peligroso. "prellenado" (opcional) = {nombre, dni, nota}
+  // para proponer valores ya conocidos (p.ej. los del candidato cuya
+  // tarjeta se está marcando, o los de una marca ya existente con el mismo
+  // DNI/NIE). Devuelve una promesa: {nota, nombre, dni}, o null si cancela.
+  function pedirNota(telefono, prellenado){
+    prellenado = prellenado || {};
     return new Promise((resolve)=>{
       const overlay = document.getElementById('peligroNotaOverlay');
       const telEl = document.getElementById('peligroNotaTelefono');
+      const nombreInput = document.getElementById('peligroNotaNombre');
+      const dniInput = document.getElementById('peligroNotaDni');
       const txt = document.getElementById('peligroNotaTexto');
       const btnOk = document.getElementById('peligroNotaConfirmar');
       const btnCancel = document.getElementById('peligroNotaCancelar');
       const btnClose = document.getElementById('peligroNotaClose');
-      if(!overlay || !telEl || !txt || !btnOk || !btnCancel || !btnClose){
-        resolve(prompt('¿Por qué se marca este teléfono como peligroso? (documentos falsificados, suplantación...)', '') || '');
+      if(!overlay || !telEl || !nombreInput || !dniInput || !txt || !btnOk || !btnCancel || !btnClose){
+        const notaManual = prompt('¿Por qué se marca este teléfono como peligroso? (documentos falsificados, suplantación...)', prellenado.nota || '');
+        if(notaManual === null){ resolve(null); return; }
+        resolve({ nota: notaManual, nombre: prellenado.nombre || '', dni: prellenado.dni || '' });
         return;
       }
       telEl.textContent = 'Teléfono: ' + (telefono || '—');
-      txt.value = '';
+      nombreInput.value = prellenado.nombre || '';
+      dniInput.value = prellenado.dni || '';
+      txt.value = prellenado.nota || '';
       overlay.classList.add('show');
       setTimeout(()=> txt.focus(), 50);
       function cerrar(valor){
@@ -3308,7 +3381,7 @@
         document.removeEventListener('keydown', onKeydown);
         resolve(valor);
       }
-      function onOk(){ cerrar(txt.value.trim()); }
+      function onOk(){ cerrar({ nota: txt.value.trim(), nombre: nombreInput.value.trim(), dni: dniInput.value.trim() }); }
       function onCancel(){ cerrar(null); }
       function onOverlayClick(e){ if(e.target === overlay) onCancel(); }
       function onKeydown(e){ if(e.key === 'Escape') onCancel(); }
@@ -3320,7 +3393,7 @@
     });
   }
 
-  window.PeligroTel = { cargar, es, nota, marcar, quitar, listar, normalizar, pedirNota };
+  window.PeligroTel = { cargar, es, esPorDni, esDatos, entradaDatos, nota, marcar, quitar, listar, normalizar, normalizarDni, pedirNota };
   cargar();
 })();
 </script>
@@ -4202,10 +4275,18 @@
       })() : '';
 
       const esElegido = String(c['Elegido'] || '').trim() === 'Sí';
-      const esPeligroso = window.PeligroTel && window.PeligroTel.es(c['Teléfono']);
+      // NUEVO (22 dic 2026): además de por el teléfono de este candidato, se
+      // comprueba si su DNI/NIE (o el del 2º titular) coincide con el de
+      // alguien ya marcado como peligroso con OTRO teléfono -- así se detecta
+      // a la misma persona aunque haya cambiado de número.
+      const marcadoPorTelefono = !!(window.PeligroTel && window.PeligroTel.es(c['Teléfono']));
+      const marcadoPorDni = !!(window.PeligroTel && (window.PeligroTel.esPorDni(c['DNI/NIE']) || window.PeligroTel.esPorDni(c['DNI/NIE 2'])));
+      const esPeligroso = marcadoPorTelefono || marcadoPorDni;
       const card = document.createElement('div');
       card.className = 'card ' + statusClass + (esElegido ? ' elegido' : '') + (esPeligroso ? ' peligroso' : '');
       card.dataset.trayKey = (c['Fecha'] || '') + '|' + (c['Teléfono'] || '');
+      const peligroBtnIcono = marcadoPorTelefono ? '✓' : '⚠️';
+      const peligroBtnTexto = marcadoPorTelefono ? 'Quitar marca de peligroso' : (marcadoPorDni ? 'Vincular este teléfono también' : 'Marcar como peligroso');
       card.innerHTML = `
         <div class="card-grid">
           <div class="card-data">
@@ -4213,7 +4294,7 @@
               <div class="card-name">${c['Nombre'] || 'Sin nombre'}</div>
               ${statusBadge(c['Semáforo'])}
               ${esElegido ? '<span class="elegido-badge">⭐ Elegido</span>' : ''}
-              ${esPeligroso ? '<span class="peligro-badge">⚠️ Peligroso</span>' : ''}
+              ${esPeligroso ? `<span class="peligro-badge">⚠️ Peligroso${(!marcadoPorTelefono && marcadoPorDni) ? ' (mismo DNI/NIE)' : ''}</span>` : ''}
             </div>
             <div class="card-date">${formatDate(c['Fecha'])} · ${c['Situación laboral'] || '—'}</div>
             ${c['Piso'] ? `<div class="card-piso">📍 ${c['Piso']}</div>` : ''}
@@ -4221,7 +4302,7 @@
             ${(c['Nombre completo 2'] || c['DNI/NIE 2']) ? `<div class="data-row"><span>2º titular</span><span>${c['Nombre completo 2'] || '—'}${c['DNI/NIE 2'] ? ' · ' + c['DNI/NIE 2'] : ''}</span></div>` : ''}
             <div class="data-row"><span>Teléfono</span><span>${c['Teléfono'] || '—'}</span></div>
             ${c['Teléfono'] ? `<button class="trayectoria-btn edit-reco-btn" style="width:auto;padding:6px 12px;font-size:11.5px;">🧭 Ver trayectoria de este lead</button>` : ''}
-            ${c['Teléfono'] ? `<button type="button" class="peligro-toggle-btn ${esPeligroso ? 'is-peligroso' : ''}" style="width:auto;" title="${esPeligroso ? 'Quitar marca de peligroso' : 'Marcar como peligroso'}"><span class="peligro-toggle-icon">${esPeligroso ? '✓' : '⚠️'}</span><span class="peligro-toggle-text">${esPeligroso ? 'Quitar marca de peligroso' : 'Marcar como peligroso'}</span></button>` : ''}
+            ${c['Teléfono'] ? `<button type="button" class="peligro-toggle-btn ${esPeligroso ? 'is-peligroso' : ''}" style="width:auto;" title="${peligroBtnTexto}"><span class="peligro-toggle-icon">${peligroBtnIcono}</span><span class="peligro-toggle-text">${peligroBtnTexto}</span></button>` : ''}
             <div class="data-row"><span>Email</span><span>${c['Email'] || '—'}</span></div>
             <div class="data-row"><span>Personas / Mascotas</span><span>${c['Nº personas'] || '—'} · ${c['Mascotas'] || '—'}</span></div>
             <div class="data-row"><span>Garantías</span><span>${c['Garantías'] || '—'}</span></div>
@@ -4364,13 +4445,21 @@
       const peligroBtn = card.querySelector('.peligro-toggle-btn');
       if(peligroBtn){
         peligroBtn.addEventListener('click', async ()=>{
-          if(esPeligroso){
+          if(marcadoPorTelefono){
             if(!confirm('¿Quitar la marca de peligroso de este teléfono?')) return;
             await window.PeligroTel.quitar(c['Teléfono']);
           } else {
-            const notaPeligro = await window.PeligroTel.pedirNota(c['Teléfono']);
-            if(notaPeligro === null) return; // cancelado
-            await window.PeligroTel.marcar(c['Teléfono'], notaPeligro);
+            // Si ya hay una marca por DNI/NIE (otro teléfono de la misma
+            // persona), se propone su nota/nombre/DNI para vincular este
+            // teléfono nuevo al mismo aviso.
+            const existente = marcadoPorDni ? (window.PeligroTel.entradaDatos({ dni: c['DNI/NIE'] }) || window.PeligroTel.entradaDatos({ dni: c['DNI/NIE 2'] })) : null;
+            const datos = await window.PeligroTel.pedirNota(c['Teléfono'], {
+              nombre: (existente && existente.nombre) || c['Nombre'] || '',
+              dni: (existente && existente.dni) || c['DNI/NIE'] || '',
+              nota: (existente && existente.nota) || ''
+            });
+            if(!datos) return; // cancelado
+            await window.PeligroTel.marcar(c['Teléfono'], datos.nota, datos.nombre, datos.dni);
           }
         });
       }
@@ -6227,9 +6316,9 @@
             if(!confirm('¿Quitar la marca de peligroso de este teléfono?')) return;
             await window.PeligroTel.quitar(l['Teléfono']);
           } else {
-            const notaPeligro = await window.PeligroTel.pedirNota(l['Teléfono']);
-            if(notaPeligro === null) return; // cancelado
-            await window.PeligroTel.marcar(l['Teléfono'], notaPeligro);
+            const datos = await window.PeligroTel.pedirNota(l['Teléfono'], { nombre: l['Nombre'] || '' });
+            if(!datos) return; // cancelado
+            await window.PeligroTel.marcar(l['Teléfono'], datos.nota, datos.nombre, datos.dni);
           }
         });
       }
@@ -10839,31 +10928,33 @@
       <div class="peligro-lista-item" data-idx="${i}">
         <div>
           <div class="peligro-tel">⚠️ ${escVenta(item.telefono)}</div>
+          ${(item.nombre || item.dni) ? `<div class="peligro-nota">${escVenta(item.nombre || '')}${(item.nombre && item.dni) ? ' · ' : ''}${escVenta(item.dni || '')}</div>` : ''}
           ${item.nota ? `<div class="peligro-nota">${escVenta(item.nota)}</div>` : ''}
           ${item.fecha ? `<div class="peligro-fecha">Marcado: ${escVenta(formatDateVenta(item.fecha))}</div>` : ''}
         </div>
         <div class="peligro-lista-acciones">
-          <button type="button" class="peligro-editar-btn" data-tel="${escVenta(item.telefono)}" data-nota="${escVenta(item.nota)}">✎ Editar nota</button>
-          <button type="button" class="peligro-quitar-btn" data-tel="${escVenta(item.telefono)}">✕ Quitar marca</button>
+          <button type="button" class="peligro-editar-btn" data-idx="${i}">✎ Editar</button>
+          <button type="button" class="peligro-quitar-btn" data-idx="${i}">✕ Quitar marca</button>
         </div>
       </div>
     `).join('');
 
     peligroListaBody.querySelectorAll('.peligro-editar-btn').forEach(btn=>{
       btn.addEventListener('click', async ()=>{
-        const telefono = btn.dataset.tel;
-        const notaActual = btn.dataset.nota || '';
-        const nuevaNota = prompt('Nota para ' + telefono + ':', notaActual);
-        if(nuevaNota === null) return;
-        await window.PeligroTel.marcar(telefono, nuevaNota);
+        const item = lista[parseInt(btn.dataset.idx, 10)];
+        if(!item) return;
+        const datos = await window.PeligroTel.pedirNota(item.telefono, { nombre: item.nombre, dni: item.dni, nota: item.nota });
+        if(!datos) return;
+        await window.PeligroTel.marcar(item.telefono, datos.nota, datos.nombre, datos.dni);
         pintarListaPeligrosos();
       });
     });
     peligroListaBody.querySelectorAll('.peligro-quitar-btn').forEach(btn=>{
       btn.addEventListener('click', async ()=>{
-        const telefono = btn.dataset.tel;
-        if(!confirm('¿Quitar la marca de peligroso de ' + telefono + '?')) return;
-        await window.PeligroTel.quitar(telefono);
+        const item = lista[parseInt(btn.dataset.idx, 10)];
+        if(!item) return;
+        if(!confirm('¿Quitar la marca de peligroso de ' + item.telefono + '?')) return;
+        await window.PeligroTel.quitar(item.telefono);
         pintarListaPeligrosos();
       });
     });

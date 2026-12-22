@@ -1337,9 +1337,19 @@ this.attribute(att));if(0===node.children.length||node.children.every(function(e
   // número -- mismo backend que GESTION (PISOS_SCRIPT_URL_HILO), misma
   // marca que se ve ahí y en la Trayectoria.
   var telefonosPeligrososSet = {};
+  // NUEVO (22 dic 2026): además del teléfono, se guarda también el DNI/NIE
+  // de cada marca -- así, si la misma persona reaparece como candidato con
+  // OTRO teléfono pero el mismo DNI/NIE, se pinta igual de peligroso.
+  var dniPeligrososSet = {};
   function normalizarTelHilo(t){ return String(t || '').replace(/\s+/g, '').trim(); }
+  function normalizarDniHilo(d){ return String(d || '').toUpperCase().replace(/[^A-Z0-9]/g, '').trim(); }
   function esPeligrosoHilo(t){ return !!telefonosPeligrososSet[normalizarTelHilo(t)]; }
-  function badgePeligrosoHilo(t){ return esPeligrosoHilo(t) ? '<span class="peligro-badge-hilo">⚠️ Peligroso</span>' : ''; }
+  function esPeligrosoPorDniHilo(d){ var n = normalizarDniHilo(d); return !!(n && dniPeligrososSet[n]); }
+  function badgePeligrosoHilo(t, d){
+    if(esPeligrosoHilo(t)) return '<span class="peligro-badge-hilo">⚠️ Peligroso</span>';
+    if(d !== undefined && esPeligrosoPorDniHilo(d)) return '<span class="peligro-badge-hilo">⚠️ Peligroso (mismo DNI/NIE)</span>';
+    return '';
+  }
 
   function mostrarVista(vista){
     var esLector = vista === 'lector';
@@ -1412,10 +1422,13 @@ this.attribute(att));if(0===node.children.length||node.children.every(function(e
         fetchJsonHilo(PISOS_SCRIPT_URL_HILO + '?tipo=telefonos_peligrosos')
       ]).then(function(res){
         telefonosPeligrososSet = {};
+        dniPeligrososSet = {};
         if (res[6] && res[6].success && Array.isArray(res[6].data)) {
           res[6].data.forEach(function(row){
             var tel = normalizarTelHilo(row['Teléfono']);
             if (tel) telefonosPeligrososSet[tel] = true;
+            var dni = normalizarDniHilo(row['DNI_NIE']);
+            if (dni) dniPeligrososSet[dni] = true;
           });
         }
         pintarFichaHilo(res[0] || {}, res[1] || {});
@@ -1582,7 +1595,10 @@ this.attribute(att));if(0===node.children.length||node.children.every(function(e
     } else {
       delPiso.forEach(function(c){
         var esElegido = String(c['Elegido'] || '').trim() === 'Sí';
-        var esPeligroso = esPeligrosoHilo(c['Teléfono']);
+        // NUEVO (22 dic 2026): también se comprueba el DNI/NIE (y el del 2º
+        // titular) por si esta persona ya está marcada como peligrosa con
+        // otro teléfono.
+        var esPeligroso = esPeligrosoHilo(c['Teléfono']) || esPeligrosoPorDniHilo(c['DNI/NIE']) || esPeligrosoPorDniHilo(c['DNI/NIE 2']);
         var sema = c['Semáforo'] || '';
         var semaLabel = sema === 'verde' ? 'Analizado' : (sema === 'ambar' ? 'Sin analizar' : (sema === 'rojo' ? 'Rechazado' : 'Pendiente'));
         html += '<div class="candidato-row' + (esElegido ? ' elegido' : '') + (esPeligroso ? ' es-peligroso' : '') + '">' +
@@ -1590,7 +1606,7 @@ this.attribute(att));if(0===node.children.length||node.children.every(function(e
           '<strong>' + escHilo(c['Nombre'] || 'Sin nombre') + '</strong>' +
           (sema ? '<span class="mini-badge ' + escHilo(sema) + '">' + escHilo(semaLabel) + '</span>' : '') +
           '<span class="tel">' + escHilo(c['Teléfono'] || '') + '</span>' +
-          badgePeligrosoHilo(c['Teléfono']) +
+          badgePeligrosoHilo(c['Teléfono'], c['DNI/NIE']) +
           (esElegido ? '<span class="elegido-star">ELEGIDO PARA ESTE PISO</span>' : '') +
         '</div>';
       });
