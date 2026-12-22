@@ -1346,6 +1346,56 @@
     #tab-venta .leads-column{display:none;}
     #tab-venta .leads-column.mobile-active{display:block;}
   }
+
+  /* NUEVO (22 dic 2026): teléfono marcado como peligroso (documentos
+     falsificados, suplantación de identidad...) -- tarjeta en negro sólido
+     con icono de peligro, visible en Leads, Panel de documentos,
+     Trayectoria e Hilo del activo. */
+  .card.peligroso, .lead-card.peligroso{
+    background:#0a0a0a !important;border-color:#0a0a0a !important;
+    opacity:1 !important;filter:none !important;
+  }
+  .card.peligroso .card-data, .card.peligroso .card-review{background:#0a0a0a;color:#f5f5f5;}
+  .card.peligroso .card-name, .lead-card.peligroso .name{color:#ff4d4d !important;text-decoration:none !important;}
+  .card.peligroso .data-row span, .lead-card.peligroso .meta, .lead-card.peligroso .notes{color:#d8d8d8 !important;}
+  .card.peligroso .data-row span:first-child{color:#9a9a9a !important;}
+  .peligro-badge{
+    display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:800;
+    padding:3px 10px;border-radius:999px;text-transform:uppercase;letter-spacing:0.03em;
+    background:#ff4d4d;color:#fff;
+  }
+  .peligro-toggle-btn{
+    background:#2a0000;color:#ff8a8a;border:1.5px solid #ff4d4d;
+    padding:7px 12px;border-radius:7px;font-weight:700;font-size:11.5px;cursor:pointer;
+    font-family:'Inter',sans-serif;margin-top:6px;
+  }
+  .peligro-toggle-btn:hover{background:#ff4d4d;color:#fff;}
+  .peligro-toggle-btn.is-peligroso{background:#ff4d4d;color:#fff;border-color:#ff4d4d;}
+  .peligro-fab{
+    position:fixed;right:18px;bottom:18px;z-index:300;
+    background:#0a0a0a;color:#ff4d4d;border:1.5px solid #ff4d4d;
+    padding:11px 16px;border-radius:999px;font-weight:800;font-size:12.5px;
+    cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,0.3);font-family:'Inter',sans-serif;
+  }
+  .peligro-fab:hover{background:#ff4d4d;color:#fff;}
+  .peligro-lista-item{
+    display:flex;justify-content:space-between;align-items:flex-start;gap:10px;
+    background:#0a0a0a;color:#f5f5f5;border-radius:9px;padding:12px 14px;margin-bottom:10px;
+  }
+  .peligro-lista-item .peligro-tel{font-weight:800;color:#ff4d4d;font-size:14px;}
+  .peligro-lista-item .peligro-nota{font-size:12.5px;color:#d8d8d8;margin-top:4px;white-space:pre-wrap;}
+  .peligro-lista-item .peligro-fecha{font-size:11px;color:#9a9a9a;margin-top:4px;}
+  .peligro-lista-acciones{display:flex;flex-direction:column;gap:6px;flex:none;}
+  .peligro-lista-acciones button{
+    font-size:11px;font-weight:700;padding:5px 10px;border-radius:6px;cursor:pointer;
+    border:1.5px solid #ff4d4d;background:transparent;color:#ff8a8a;font-family:'Inter',sans-serif;
+  }
+  .peligro-lista-acciones button:hover{background:#ff4d4d;color:#fff;}
+  #trayectoriaPeligroBanner{
+    display:none;background:#0a0a0a;color:#ff4d4d;border-radius:9px;
+    padding:10px 14px;font-weight:800;font-size:13px;margin:-4px 0 16px;
+    align-items:center;gap:8px;
+  }
 </style>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" crossorigin>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js" crossorigin></script>
@@ -3010,7 +3060,21 @@
     <button class="reco-detail-close" id="trayectoriaClose">✕</button>
     <h2 id="trayectoriaTitle">Trayectoria</h2>
     <p id="trayectoriaSubtitle" class="reco-detail-subtitle"></p>
+    <div id="trayectoriaPeligroBanner">⚠️ Este teléfono está marcado como peligroso</div>
     <div id="trayectoriaBody"></div>
+  </div>
+</div>
+
+<!-- NUEVO (22 dic 2026): listado para gestionar los teléfonos marcados como
+     peligrosos -- ver, editar la nota y quitar la marca. Se abre con el
+     botón flotante "⚠️ Teléfonos peligrosos". -->
+<button id="peligroFabBtn" class="peligro-fab" type="button">⚠️ Teléfonos peligrosos</button>
+<div class="reco-detail-overlay" id="peligroListaOverlay">
+  <div class="reco-detail-card">
+    <button class="reco-detail-close" id="peligroListaClose">✕</button>
+    <h2>Teléfonos peligrosos</h2>
+    <p class="reco-detail-subtitle">Documentos falsificados, suplantación de identidad, etc. Se aplica en Leads, Panel de documentos, Trayectoria e Hilo del activo.</p>
+    <div id="peligroListaBody"></div>
   </div>
 </div>
 
@@ -3091,6 +3155,74 @@
   </div>
 </footer>
 <p style="text-align:center;font-size:10px;color:#444;background:#15171b;margin:0;padding:0 0 10px;opacity:.4;">build: FIX-BORRAR-EDITAR-V3-TOLERANCIA</p>
+
+<!-- NUEVO (22 dic 2026): módulo de teléfonos peligrosos, expuesto en
+     window.PeligroTel para que todas las pestañas (Leads, Panel de
+     documentos, Trayectoria e Hilo del activo) puedan consultarlo y
+     marcarlo/desmarcarlo sin duplicar la llamada al backend. Vive en su
+     propio bloque de código, cargado ANTES que el resto, así que para cuando las
+     demás pestañas empiezan a pintar tarjetas, window.PeligroTel ya existe
+     (aunque los datos puedan tardar un pelín más en llegar -- por eso se
+     dispara el evento 'peligro-listo' cuando terminan de cargar, y cada
+     pestaña vuelve a pintar sus tarjetas al oírlo). -->
+<script>
+(function(){
+  const PELIGRO_URL = 'https://script.google.com/macros/s/AKfycbzwJe2nw_bpxIqsZKvW3mj1eMkG4OkTSPYjrkD6BvPbXze5Q1z0e90kUMqcsB-k-hlgMw/exec';
+  let mapa = {}; // teléfono normalizado -> {nota, fecha}
+  let cargado = false;
+  let promesaCarga = null;
+
+  function normalizar(t){ return String(t || '').replace(/\s+/g, '').trim(); }
+
+  function cargar(){
+    if(cargado) return Promise.resolve(mapa);
+    if(promesaCarga) return promesaCarga;
+    promesaCarga = fetch(PELIGRO_URL + '?tipo=telefonos_peligrosos')
+      .then(res => res.json())
+      .then(json => {
+        const nuevo = {};
+        if(json && json.success && Array.isArray(json.data)){
+          json.data.forEach(row => {
+            const tel = normalizar(row['Teléfono']);
+            if(tel) nuevo[tel] = { nota: row['Nota'] || '', fecha: row['FechaMarcado'] || '' };
+          });
+        }
+        mapa = nuevo;
+        cargado = true;
+        promesaCarga = null;
+        document.dispatchEvent(new Event('peligro-listo'));
+        return mapa;
+      })
+      .catch(() => { promesaCarga = null; return mapa; });
+    return promesaCarga;
+  }
+
+  function es(telefono){ return !!mapa[normalizar(telefono)]; }
+  function nota(telefono){ const e = mapa[normalizar(telefono)]; return e ? e.nota : ''; }
+
+  async function marcar(telefono, notaTexto){
+    const tel = normalizar(telefono);
+    if(!tel) return;
+    await fetch(PELIGRO_URL, { method:'POST', mode:'no-cors', body: JSON.stringify({ action:'marcar_telefono_peligroso', telefono: tel, nota: notaTexto || '' }) });
+    mapa[tel] = { nota: notaTexto || '', fecha: new Date().toISOString() };
+    document.dispatchEvent(new CustomEvent('peligro-cambiado', { detail:{ telefono: tel } }));
+  }
+  async function quitar(telefono){
+    const tel = normalizar(telefono);
+    if(!tel) return;
+    await fetch(PELIGRO_URL, { method:'POST', mode:'no-cors', body: JSON.stringify({ action:'quitar_telefono_peligroso', telefono: tel }) });
+    delete mapa[tel];
+    document.dispatchEvent(new CustomEvent('peligro-cambiado', { detail:{ telefono: tel } }));
+  }
+  function listar(){
+    return Object.keys(mapa).map(tel => ({ telefono: tel, nota: mapa[tel].nota, fecha: mapa[tel].fecha }))
+      .sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
+  }
+
+  window.PeligroTel = { cargar, es, nota, marcar, quitar, listar, normalizar };
+  cargar();
+})();
+</script>
 
 <script>
   const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzwJe2nw_bpxIqsZKvW3mj1eMkG4OkTSPYjrkD6BvPbXze5Q1z0e90kUMqcsB-k-hlgMw/exec';
@@ -3969,8 +4101,9 @@
       })() : '';
 
       const esElegido = String(c['Elegido'] || '').trim() === 'Sí';
+      const esPeligroso = window.PeligroTel && window.PeligroTel.es(c['Teléfono']);
       const card = document.createElement('div');
-      card.className = 'card ' + statusClass + (esElegido ? ' elegido' : '');
+      card.className = 'card ' + statusClass + (esElegido ? ' elegido' : '') + (esPeligroso ? ' peligroso' : '');
       card.dataset.trayKey = (c['Fecha'] || '') + '|' + (c['Teléfono'] || '');
       card.innerHTML = `
         <div class="card-grid">
@@ -3979,6 +4112,7 @@
               <div class="card-name">${c['Nombre'] || 'Sin nombre'}</div>
               ${statusBadge(c['Semáforo'])}
               ${esElegido ? '<span class="elegido-badge">⭐ Elegido</span>' : ''}
+              ${esPeligroso ? '<span class="peligro-badge">⚠️ Peligroso</span>' : ''}
             </div>
             <div class="card-date">${formatDate(c['Fecha'])} · ${c['Situación laboral'] || '—'}</div>
             ${c['Piso'] ? `<div class="card-piso">📍 ${c['Piso']}</div>` : ''}
@@ -3986,6 +4120,7 @@
             ${(c['Nombre completo 2'] || c['DNI/NIE 2']) ? `<div class="data-row"><span>2º titular</span><span>${c['Nombre completo 2'] || '—'}${c['DNI/NIE 2'] ? ' · ' + c['DNI/NIE 2'] : ''}</span></div>` : ''}
             <div class="data-row"><span>Teléfono</span><span>${c['Teléfono'] || '—'}</span></div>
             ${c['Teléfono'] ? `<button class="trayectoria-btn edit-reco-btn" style="width:auto;padding:6px 12px;font-size:11.5px;">🧭 Ver trayectoria de este lead</button>` : ''}
+            ${c['Teléfono'] ? `<button type="button" class="peligro-toggle-btn ${esPeligroso ? 'is-peligroso' : ''}" style="width:auto;">${esPeligroso ? '✓ Quitar marca de peligroso' : '⚠️ Marcar como peligroso'}</button>` : ''}
             <div class="data-row"><span>Email</span><span>${c['Email'] || '—'}</span></div>
             <div class="data-row"><span>Personas / Mascotas</span><span>${c['Nº personas'] || '—'} · ${c['Mascotas'] || '—'}</span></div>
             <div class="data-row"><span>Garantías</span><span>${c['Garantías'] || '—'}</span></div>
@@ -4125,6 +4260,19 @@
         trayBtn.addEventListener('click', ()=> abrirTrayectoria(c['Teléfono'], c['Nombre']));
       }
 
+      const peligroBtn = card.querySelector('.peligro-toggle-btn');
+      if(peligroBtn){
+        peligroBtn.addEventListener('click', async ()=>{
+          if(esPeligroso){
+            if(!confirm('¿Quitar la marca de peligroso de este teléfono?')) return;
+            await window.PeligroTel.quitar(c['Teléfono']);
+          } else {
+            const notaPeligro = prompt('¿Por qué se marca este teléfono como peligroso? (documentos falsificados, suplantación...)', '') || '';
+            await window.PeligroTel.marcar(c['Teléfono'], notaPeligro);
+          }
+        });
+      }
+
       const deleteBtn = card.querySelector('.delete-btn');
       deleteBtn.addEventListener('click', ()=>{
         openConfirm(()=> deleteCandidate(c, card));
@@ -4133,6 +4281,11 @@
       container.appendChild(card);
     });
   }
+  // NUEVO (22 dic 2026): expuesta para que la lista de teléfonos peligrosos
+  // pueda repintar las tarjetas del Panel de documentos en cuanto cambie una marca.
+  window.renderCandidatosCards = renderCards;
+  document.addEventListener('peligro-listo', ()=>{ if(allCandidates.length) renderCards(); });
+  document.addEventListener('peligro-cambiado', ()=>{ if(allCandidates.length) renderCards(); });
 
   function formatDate(val){
     if(!val) return '—';
@@ -5661,6 +5814,11 @@
     // algo aquí en L (nueva visita, hora, marcada como realizada...).
     if(typeof refrescarCalendariosVisitasSiActivos === 'function') refrescarCalendariosVisitasSiActivos();
   }
+  // NUEVO (22 dic 2026): expuesta para que la lista de teléfonos peligrosos
+  // pueda repintar las tarjetas de Leads en cuanto cambie una marca.
+  window.renderLeadsCards = renderLeads;
+  document.addEventListener('peligro-listo', ()=>{ if(cachedLeads.length) renderLeads(); });
+  document.addEventListener('peligro-cambiado', ()=>{ if(cachedLeads.length) renderLeads(); });
 
   let loadLeadsInFlight = false;
   async function loadLeads(){
@@ -5738,7 +5896,8 @@
       const card = document.createElement('div');
       let sema = l['Semáforo'] || '';
       let realizada = l['Visita realizada'] === 'Sí';
-      card.className = 'lead-card' + (sema ? ' semaforo-' + sema : '') + (selectMode ? ' selecting' : '') + (realizada ? ' visita-hecha' : '');
+      const esPeligroso = window.PeligroTel && window.PeligroTel.es(l['Teléfono']);
+      card.className = 'lead-card' + (sema ? ' semaforo-' + sema : '') + (selectMode ? ' selecting' : '') + (realizada ? ' visita-hecha' : '') + (esPeligroso ? ' peligroso' : '');
       card.dataset.fecha = l['Fecha'];
       card.dataset.telefono = l['Teléfono'];
       card.dataset.numero = numero || '';
@@ -5930,7 +6089,7 @@
         <div class="lead-number">Lead #${numero || '—'}</div>
         <label class="lead-select-check"><input type="checkbox" class="lead-checkbox"> Seleccionar</label>
         ${moveTarget === '2' ? `<div class="entrada-hora">🕐 Entró a las <span class="entrada-pill">${horaLlegada(l['Fecha']) || '—'}</span></div>` : ''}
-        <div class="name">${l['Nombre'] || 'Sin nombre'}</div>
+        <div class="name">${l['Nombre'] || 'Sin nombre'}${esPeligroso ? ' <span class="peligro-badge">⚠️ Peligroso</span>' : ''}</div>
         <div class="meta">${l['Fecha'] ? formatDate(l['Fecha']) : '—'} · ${l['Teléfono'] || '—'}${!esGenerico && l['Piso interés'] ? ' · ' + l['Piso interés'] : ''}${l['Email'] ? ' · ' + l['Email'] : ''}</div>
         ${visitaHtml}
         ${l['Disponibilidad visita'] ? `<div class="meta">🗨️ Dijo que podía: ${l['Disponibilidad visita']}</div>` : ''}
@@ -5953,10 +6112,23 @@
           <button class="del-btn">Eliminar</button>
         </div>
         ${l['Teléfono'] ? `<button class="trayectoria-btn edit-reco-btn" style="width:auto;padding:6px 12px;margin-top:8px;font-size:11.5px;">🧭 Ver trayectoria</button>` : ''}
+        ${l['Teléfono'] ? `<button type="button" class="peligro-toggle-btn ${esPeligroso ? 'is-peligroso' : ''}">${esPeligroso ? '✓ Quitar marca de peligroso' : '⚠️ Marcar como peligroso'}</button>` : ''}
       `;
       const trayBtnL = card.querySelector('.trayectoria-btn');
       if(trayBtnL){
         trayBtnL.addEventListener('click', ()=> abrirTrayectoria(l['Teléfono'], l['Nombre']));
+      }
+      const peligroBtnL = card.querySelector('.peligro-toggle-btn');
+      if(peligroBtnL){
+        peligroBtnL.addEventListener('click', async ()=>{
+          if(esPeligroso){
+            if(!confirm('¿Quitar la marca de peligroso de este teléfono?')) return;
+            await window.PeligroTel.quitar(l['Teléfono']);
+          } else {
+            const notaPeligro = prompt('¿Por qué se marca este teléfono como peligroso? (documentos falsificados, suplantación...)', '') || '';
+            await window.PeligroTel.marcar(l['Teléfono'], notaPeligro);
+          }
+        });
       }
       card.querySelector('.lead-checkbox').addEventListener('change', (e)=>{
         const key = l['Fecha'] + '|' + l['Teléfono'];
@@ -10502,6 +10674,18 @@
     trayectoriaBodyEl.innerHTML = '<p style="font-size:13.5px;color:var(--muted,#8a8a8a);">Buscando en L, Leads Idealista, el Panel de documentos e Informes...</p>';
     trayectoriaOverlay.classList.add('show');
 
+    // NUEVO (22 dic 2026): aviso si este teléfono está marcado como peligroso.
+    const peligroBanner = document.getElementById('trayectoriaPeligroBanner');
+    if(peligroBanner){
+      if(window.PeligroTel) await window.PeligroTel.cargar();
+      const esPeligroso = window.PeligroTel && window.PeligroTel.es(telefono);
+      peligroBanner.style.display = esPeligroso ? 'flex' : 'none';
+      if(esPeligroso){
+        const notaPeligro = window.PeligroTel.nota(telefono);
+        peligroBanner.innerHTML = '⚠️ Este teléfono está marcado como peligroso' + (notaPeligro ? ('<br><span style="font-weight:400;font-size:12px;">' + String(notaPeligro).replace(/</g,'&lt;').replace(/>/g,'&gt;') + '</span>') : '');
+      }
+    }
+
     await asegurarDatosTrayectoria();
 
     const eventos = buscarTrayectoriaPorTelefono(telefono, nombreActual);
@@ -10527,6 +10711,71 @@
     });
   }
   window.abrirTrayectoria = abrirTrayectoria;
+
+  // ==================== NUEVO (22 dic 2026): listado de teléfonos peligrosos ====================
+  const peligroFabBtn = document.getElementById('peligroFabBtn');
+  const peligroListaOverlay = document.getElementById('peligroListaOverlay');
+  const peligroListaClose = document.getElementById('peligroListaClose');
+  const peligroListaBody = document.getElementById('peligroListaBody');
+
+  async function abrirListaPeligrosos(){
+    if(!peligroListaOverlay || !window.PeligroTel) return;
+    peligroListaBody.innerHTML = '<p style="font-size:13.5px;color:var(--muted,#8a8a8a);">Cargando...</p>';
+    peligroListaOverlay.classList.add('show');
+    await window.PeligroTel.cargar();
+    pintarListaPeligrosos();
+  }
+
+  function pintarListaPeligrosos(){
+    const lista = window.PeligroTel.listar();
+    if(lista.length === 0){
+      peligroListaBody.innerHTML = '<p style="font-size:13.5px;color:var(--muted,#8a8a8a);">No hay ningún teléfono marcado como peligroso.</p>';
+      return;
+    }
+    peligroListaBody.innerHTML = lista.map((item, i)=> `
+      <div class="peligro-lista-item" data-idx="${i}">
+        <div>
+          <div class="peligro-tel">⚠️ ${escVenta(item.telefono)}</div>
+          ${item.nota ? `<div class="peligro-nota">${escVenta(item.nota)}</div>` : ''}
+          ${item.fecha ? `<div class="peligro-fecha">Marcado: ${escVenta(formatDateVenta(item.fecha))}</div>` : ''}
+        </div>
+        <div class="peligro-lista-acciones">
+          <button type="button" class="peligro-editar-btn" data-tel="${escVenta(item.telefono)}" data-nota="${escVenta(item.nota)}">✎ Editar nota</button>
+          <button type="button" class="peligro-quitar-btn" data-tel="${escVenta(item.telefono)}">✕ Quitar marca</button>
+        </div>
+      </div>
+    `).join('');
+
+    peligroListaBody.querySelectorAll('.peligro-editar-btn').forEach(btn=>{
+      btn.addEventListener('click', async ()=>{
+        const telefono = btn.dataset.tel;
+        const notaActual = btn.dataset.nota || '';
+        const nuevaNota = prompt('Nota para ' + telefono + ':', notaActual);
+        if(nuevaNota === null) return;
+        await window.PeligroTel.marcar(telefono, nuevaNota);
+        pintarListaPeligrosos();
+      });
+    });
+    peligroListaBody.querySelectorAll('.peligro-quitar-btn').forEach(btn=>{
+      btn.addEventListener('click', async ()=>{
+        const telefono = btn.dataset.tel;
+        if(!confirm('¿Quitar la marca de peligroso de ' + telefono + '?')) return;
+        await window.PeligroTel.quitar(telefono);
+        pintarListaPeligrosos();
+      });
+    });
+  }
+
+  if(peligroFabBtn) peligroFabBtn.addEventListener('click', abrirListaPeligrosos);
+  if(peligroListaClose) peligroListaClose.addEventListener('click', ()=> peligroListaOverlay.classList.remove('show'));
+  if(peligroListaOverlay) peligroListaOverlay.addEventListener('click', (e)=>{
+    if(e.target === peligroListaOverlay) peligroListaOverlay.classList.remove('show');
+  });
+  // Si se edita/quita una marca desde otra pestaña mientras este listado
+  // está abierto, se repinta para no mostrar datos obsoletos.
+  document.addEventListener('peligro-cambiado', ()=>{
+    if(peligroListaOverlay && peligroListaOverlay.classList.contains('show')) pintarListaPeligrosos();
+  });
 
   function irATrayectoria(ev){
     if(!ev || !(ev.numero || ev.trayKey || ev.informeUrl)) return;
