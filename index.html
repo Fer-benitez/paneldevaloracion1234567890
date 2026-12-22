@@ -2565,6 +2565,28 @@
           <div class="add-piso-field"><label>Gastos de comunidad / IBI (opcional)</label><input type="text" id="pvGastosIbi" placeholder="Ej. 60 €/mes comunidad + 400 €/año IBI"></div>
         </div>
         <div class="add-piso-field" id="pvTipoNegocioField" style="margin-bottom:14px;display:none;"><label>Tipo de negocio permitido (opcional)</label><input type="text" id="pvTipoNegocio" placeholder="Ej. Hostelería, oficinas, cualquier actividad..."></div>
+        <!-- NUEVO (22 dic 2026): ventajas de un local comercial que Fer quiere que
+             resalten en el mapa público — licencia de actividad ya activa (ej.
+             clínica sanitaria/dental), no hace falta traspaso, y/o hay carencia
+             para empezar el proyecto. Solo se ven cuando el subtipo es Local. -->
+        <div class="add-piso-field" id="pvLocalExtrasField" style="margin-bottom:14px;display:none;">
+          <label>Ventajas del local <span style="color:var(--muted);font-weight:400;text-transform:none;">(se destacan en el mapa público)</span></label>
+          <div class="choice-group" id="pvLocalExtrasGroup">
+            <button type="button" class="choice-btn" id="pvLicenciaActivaBtn" data-licencia="1">🩺 Licencia activa</button>
+            <button type="button" class="choice-btn" id="pvSinTraspasoBtn" data-sintraspaso="1">🙌 Sin traspaso</button>
+            <button type="button" class="choice-btn" id="pvCarenciaBtn" data-carencia="1">⏳ Con carencia</button>
+          </div>
+          <div class="add-piso-row" style="margin-top:10px;">
+            <div class="add-piso-field" id="pvLicenciaActivaTipoField" style="display:none;margin-bottom:0;">
+              <label>Tipo de licencia (opcional)</label>
+              <input type="text" id="pvLicenciaActivaTipo" placeholder="Ej. Clínica sanitaria / dental">
+            </div>
+            <div class="add-piso-field" id="pvCarenciaDetalleField" style="display:none;margin-bottom:0;">
+              <label>Detalle de la carencia (opcional)</label>
+              <input type="text" id="pvCarenciaDetalle" placeholder="Ej. 3 meses de carencia">
+            </div>
+          </div>
+        </div>
         <div class="add-piso-field" id="pvHabitacionesField" style="margin-bottom:14px;"><label>Habitaciones (opcional)</label><input type="text" id="pvHabitaciones" placeholder="Ej. 3" style="max-width:160px;"></div>
       </div>
 
@@ -6929,6 +6951,7 @@
   const pvPrecioLabel = document.getElementById('pvPrecioLabel');
   const pvAlquilerRow1 = document.getElementById('pvAlquilerRow1');
   const pvTipoNegocioField = document.getElementById('pvTipoNegocioField');
+  const pvLocalExtrasField = document.getElementById('pvLocalExtrasField');
   const pvHabitacionesField = document.getElementById('pvHabitacionesField');
   const pvAlquilerViviendaFields = document.getElementById('pvAlquilerViviendaFields');
   const pvFianza = document.getElementById('pvFianza');
@@ -6945,6 +6968,7 @@
     pvHabitacionesField.style.display = (esAlquiler && esLocal) ? 'none' : 'block';
     pvAlquilerViviendaFields.style.display = (esAlquiler && !esLocal) ? 'block' : 'none';
     pvPrecioLabel.textContent = esAlquiler ? 'Renta mensual (opcional)' : 'Precio de venta (opcional)';
+    pvLocalExtrasField.style.display = esLocal ? 'block' : 'none';
   }
   pvOperacionGroup.querySelectorAll('.choice-btn').forEach(btn=>{
     btn.addEventListener('click', ()=>{
@@ -7014,6 +7038,41 @@
     pvOffMarketSeleccionada = !pvOffMarketSeleccionada;
     pvOffMarketBtn.classList.toggle('active', pvOffMarketSeleccionada);
   });
+  // ---- Ventajas del local (licencia activa / sin traspaso / con carencia):
+  // tres toggles independientes, solo relevantes cuando el subtipo es Local
+  // (ver pvLocalExtrasField arriba) — se ven en el mapa público (22 dic 2026) ----
+  const pvLicenciaActivaBtn = document.getElementById('pvLicenciaActivaBtn');
+  const pvLicenciaActivaTipoField = document.getElementById('pvLicenciaActivaTipoField');
+  const pvLicenciaActivaTipo = document.getElementById('pvLicenciaActivaTipo');
+  const pvSinTraspasoBtn = document.getElementById('pvSinTraspasoBtn');
+  const pvCarenciaBtn = document.getElementById('pvCarenciaBtn');
+  const pvCarenciaDetalleField = document.getElementById('pvCarenciaDetalleField');
+  const pvCarenciaDetalle = document.getElementById('pvCarenciaDetalle');
+  let pvLicenciaActivaSeleccionada = false, pvSinTraspasoSeleccionada = false, pvCarenciaSeleccionada = false;
+  pvLicenciaActivaBtn.addEventListener('click', ()=>{
+    pvLicenciaActivaSeleccionada = !pvLicenciaActivaSeleccionada;
+    pvLicenciaActivaBtn.classList.toggle('active', pvLicenciaActivaSeleccionada);
+    pvLicenciaActivaTipoField.style.display = pvLicenciaActivaSeleccionada ? 'block' : 'none';
+  });
+  pvSinTraspasoBtn.addEventListener('click', ()=>{
+    pvSinTraspasoSeleccionada = !pvSinTraspasoSeleccionada;
+    pvSinTraspasoBtn.classList.toggle('active', pvSinTraspasoSeleccionada);
+  });
+  pvCarenciaBtn.addEventListener('click', ()=>{
+    pvCarenciaSeleccionada = !pvCarenciaSeleccionada;
+    pvCarenciaBtn.classList.toggle('active', pvCarenciaSeleccionada);
+    pvCarenciaDetalleField.style.display = pvCarenciaSeleccionada ? 'block' : 'none';
+  });
+  function resetPvLocalExtrasForm(){
+    pvLicenciaActivaSeleccionada = false; pvSinTraspasoSeleccionada = false; pvCarenciaSeleccionada = false;
+    pvLicenciaActivaBtn.classList.remove('active');
+    pvSinTraspasoBtn.classList.remove('active');
+    pvCarenciaBtn.classList.remove('active');
+    pvLicenciaActivaTipoField.style.display = 'none';
+    pvCarenciaDetalleField.style.display = 'none';
+    pvLicenciaActivaTipo.value = ''; pvCarenciaDetalle.value = '';
+  }
+
   function resetPvOffMarketForm(){
     pvOffMarketSeleccionada = false;
     pvOffMarketBtn.classList.remove('active');
@@ -7822,6 +7881,7 @@
   function resetPvAddForm(){
     resetPvFincaRegiaForm();
     resetPvOffMarketForm();
+    resetPvLocalExtrasForm();
     pvDireccion.value = ''; pvLink.value = ''; pvFoto.value = ''; pvPrecio.value = ''; pvRefCatastral.value = ''; mostrarPvCatastroEstado('');
     actualizarPvTransporteDireccion();
     document.getElementById('pvTransporteResumen').style.display = 'none';
@@ -7939,6 +7999,19 @@
     pvOffMarketSeleccionada = /^(s[ií]|true|1|x|yes)$/i.test((p['OffMarket']||'').toString().trim());
     pvOffMarketBtn.classList.toggle('active', pvOffMarketSeleccionada);
 
+    pvLicenciaActivaSeleccionada = /^(s[ií]|true|1|x|yes)$/i.test((p['LicenciaActiva']||'').toString().trim());
+    pvLicenciaActivaBtn.classList.toggle('active', pvLicenciaActivaSeleccionada);
+    pvLicenciaActivaTipoField.style.display = pvLicenciaActivaSeleccionada ? 'block' : 'none';
+    pvLicenciaActivaTipo.value = p['LicenciaActivaTipo'] || '';
+
+    pvSinTraspasoSeleccionada = /^(s[ií]|true|1|x|yes)$/i.test((p['SinTraspaso']||'').toString().trim());
+    pvSinTraspasoBtn.classList.toggle('active', pvSinTraspasoSeleccionada);
+
+    pvCarenciaSeleccionada = /^(s[ií]|true|1|x|yes)$/i.test((p['Carencia']||'').toString().trim());
+    pvCarenciaBtn.classList.toggle('active', pvCarenciaSeleccionada);
+    pvCarenciaDetalleField.style.display = pvCarenciaSeleccionada ? 'block' : 'none';
+    pvCarenciaDetalle.value = p['CarenciaDetalle'] || '';
+
     uploadedPropVentaImageUrls = (p['Fotos'] || '').toString().split('|').map(s=>s.trim()).filter(Boolean);
     if(uploadedPropVentaImageUrls.length === 0 && p['Imagen']) uploadedPropVentaImageUrls = [p['Imagen']];
     renderPvFotosGrid();
@@ -8028,6 +8101,13 @@
     const fianza = operacion === 'Alquiler' ? pvFianza.value.trim() : '';
     const gastosIbi = operacion === 'Alquiler' ? pvGastosIbi.value.trim() : '';
     const tipoNegocio = (operacion === 'Alquiler' && subtipo === 'Local') ? pvTipoNegocio.value.trim() : '';
+    // Ventajas del local: solo tienen sentido (y solo se guardan) cuando el
+    // subtipo es Local — igual que tipoNegocio arriba.
+    const licenciaActiva = subtipo === 'Local' && pvLicenciaActivaSeleccionada ? 'Sí' : '';
+    const licenciaActivaTipo = (subtipo === 'Local' && pvLicenciaActivaSeleccionada) ? pvLicenciaActivaTipo.value.trim() : '';
+    const sinTraspaso = subtipo === 'Local' && pvSinTraspasoSeleccionada ? 'Sí' : '';
+    const carencia = subtipo === 'Local' && pvCarenciaSeleccionada ? 'Sí' : '';
+    const carenciaDetalle = (subtipo === 'Local' && pvCarenciaSeleccionada) ? pvCarenciaDetalle.value.trim() : '';
     // Por defecto (AGN) no se guarda nada en Colaboracion; cualquier otro
     // origen elegido — Apialia o un colaborador externo añadido en el panel —
     // se guarda tal cual para poder identificarlo luego en el mapa.
@@ -8080,7 +8160,9 @@
         mensajeWhatsapp: mensajeWhatsapp,
         lat: lat, lng: lng,
         operacion: operacion, subtipo: subtipo, fianza: fianza, gastosIbi: gastosIbi, tipoNegocio: tipoNegocio,
-        colaboracion: colaboracion, fincaRegia: fincaRegia, offMarket: offMarket
+        colaboracion: colaboracion, fincaRegia: fincaRegia, offMarket: offMarket,
+        licenciaActiva: licenciaActiva, licenciaActivaTipo: licenciaActivaTipo,
+        sinTraspaso: sinTraspaso, carencia: carencia, carenciaDetalle: carenciaDetalle
       };
       if(wasEditingProp){
         payload.direccionOriginal = editingPropVentaOriginal.direccion;
