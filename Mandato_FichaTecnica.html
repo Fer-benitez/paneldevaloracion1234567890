@@ -364,6 +364,23 @@ this.attribute(att));if(0===node.children.length||node.children.every(function(e
   .informe-seleccionado-row strong{color:var(--green-ink);font-size:14.5px;}
   .informe-seleccionado-row .nota{font-size:11.5px;color:var(--green-ink);opacity:.8;}
   .informe-seleccionado-row .ver-informe{color:var(--green-ink);}
+
+  /* NUEVO (22 dic 2026): teléfono marcado como peligroso (documentos
+     falsificados, suplantación de identidad...) -- fila en negro sólido con
+     icono de peligro, en Leads, Calendario y Candidatos del Hilo. */
+  .lead-row.es-peligroso, .calendario-row.es-peligroso, .candidato-row.es-peligroso{
+    background:#0a0a0a !important;color:#f5f5f5;border-radius:9px;
+    padding-left:10px;padding-right:10px;margin:2px -2px;border-top:none;
+    opacity:1 !important;text-decoration:none !important;
+  }
+  .lead-row.es-peligroso .tel, .calendario-row.es-peligroso .tel, .candidato-row.es-peligroso .tel,
+  .lead-row.es-peligroso span, .calendario-row.es-peligroso span, .candidato-row.es-peligroso span,
+  .lead-row.es-peligroso .fecha{color:#f5f5f5 !important;}
+  .peligro-badge-hilo{
+    display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:800;
+    padding:2px 8px;border-radius:999px;text-transform:uppercase;letter-spacing:0.03em;
+    background:#ff4d4d;color:#fff;
+  }
 </style>
 </head>
 <body>
@@ -1314,6 +1331,16 @@ this.attribute(att));if(0===node.children.length||node.children.every(function(e
   function escHilo(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
   function fetchJsonHilo(url){ return fetch(url).then(function(r){ return r.json(); }).catch(function(){ return null; }); }
 
+  // NUEVO (22 dic 2026): teléfonos marcados como peligrosos (documentos
+  // falsificados, suplantación de identidad...), para pintar en negro las
+  // filas de Leads, Calendario y Candidatos de este piso que usen ese
+  // número -- mismo backend que GESTION (PISOS_SCRIPT_URL_HILO), misma
+  // marca que se ve ahí y en la Trayectoria.
+  var telefonosPeligrososSet = {};
+  function normalizarTelHilo(t){ return String(t || '').replace(/\s+/g, '').trim(); }
+  function esPeligrosoHilo(t){ return !!telefonosPeligrososSet[normalizarTelHilo(t)]; }
+  function badgePeligrosoHilo(t){ return esPeligrosoHilo(t) ? '<span class="peligro-badge-hilo">⚠️ Peligroso</span>' : ''; }
+
   function mostrarVista(vista){
     var esLector = vista === 'lector';
     document.getElementById('vistaLector').style.display = esLector ? '' : 'none';
@@ -1381,8 +1408,16 @@ this.attribute(att));if(0===node.children.length||node.children.every(function(e
         fetchJsonHilo(PISOS_SCRIPT_URL_HILO + '?tipo=formularios_leads'),
         fetchJsonHilo(PISOS_SCRIPT_URL_HILO + '?tipo=leads'),
         fetchJsonHilo(PISOS_SCRIPT_URL_HILO),
-        fetchJsonHilo(SCRIPT_URL + '?action=list_candidatos&propiedad=' + encodeURIComponent(propiedad))
+        fetchJsonHilo(SCRIPT_URL + '?action=list_candidatos&propiedad=' + encodeURIComponent(propiedad)),
+        fetchJsonHilo(PISOS_SCRIPT_URL_HILO + '?tipo=telefonos_peligrosos')
       ]).then(function(res){
+        telefonosPeligrososSet = {};
+        if (res[6] && res[6].success && Array.isArray(res[6].data)) {
+          res[6].data.forEach(function(row){
+            var tel = normalizarTelHilo(row['Teléfono']);
+            if (tel) telefonosPeligrososSet[tel] = true;
+          });
+        }
         pintarFichaHilo(res[0] || {}, res[1] || {});
         pintarPrevisitaHilo(res[2], piso);
         var leadsDelPiso = pintarLeadsHilo(res[3], piso);
@@ -1504,12 +1539,14 @@ this.attribute(att));if(0===node.children.length||node.children.every(function(e
       delPiso.forEach(function(l){
         var sema = l['Semáforo'] || '';
         var esRechazado = sema === 'rojo';
+        var esPeligroso = esPeligrosoHilo(l['Teléfono']);
         var visita = (l['Día visita'] || l['Hora visita']) ? '<span class="visita-tag">📅 ' + escHilo(formatDiaVisitaHilo(l['Día visita'])) + (l['Hora visita'] ? ' · ' + escHilo(l['Hora visita']) : '') + '</span>' : '';
-        filasLeads += '<div class="lead-row' + (esRechazado ? ' es-rechazado' : '') + '">' +
+        filasLeads += '<div class="lead-row' + (esRechazado ? ' es-rechazado' : '') + (esPeligroso ? ' es-peligroso' : '') + '">' +
           '<span class="lead-dot ' + escHilo(sema) + '"></span>' +
           '<span>' + escHilo(l['Fecha'] ? new Date(l['Fecha']).toLocaleDateString('es-ES') : '') + '</span>' +
           '<span class="tel">' + escHilo(l['Teléfono'] || '') + '</span>' +
           (String(l['Nivel']) === '2' ? '<span class="nivel2-tag">Nivel 2</span>' : '') +
+          badgePeligrosoHilo(l['Teléfono']) +
           visita +
         '</div>';
       });
@@ -1528,7 +1565,8 @@ this.attribute(att));if(0===node.children.length||node.children.every(function(e
       var filasCita = '';
       conCita.forEach(function(l){
         var fechaTxt = l['Día visita'] ? formatDiaVisitaHilo(l['Día visita']) : 'Sin día';
-        filasCita += '<div class="calendario-row"><span class="fecha">' + escHilo(fechaTxt) + '</span><span>' + escHilo(l['Hora visita'] || 'Sin hora') + '</span><span class="tel">' + escHilo(l['Teléfono'] || '') + '</span></div>';
+        var esPeligroso = esPeligrosoHilo(l['Teléfono']);
+        filasCita += '<div class="calendario-row' + (esPeligroso ? ' es-peligroso' : '') + '"><span class="fecha">' + escHilo(fechaTxt) + '</span><span>' + escHilo(l['Hora visita'] || 'Sin hora') + '</span><span class="tel">' + escHilo(l['Teléfono'] || '') + '</span>' + badgePeligrosoHilo(l['Teléfono']) + '</div>';
       });
       html = bloquePlegableHilo(filasCita, 'Ver visitas', conCita.length, true);
     }
@@ -1544,13 +1582,15 @@ this.attribute(att));if(0===node.children.length||node.children.every(function(e
     } else {
       delPiso.forEach(function(c){
         var esElegido = String(c['Elegido'] || '').trim() === 'Sí';
+        var esPeligroso = esPeligrosoHilo(c['Teléfono']);
         var sema = c['Semáforo'] || '';
         var semaLabel = sema === 'verde' ? 'Analizado' : (sema === 'ambar' ? 'Sin analizar' : (sema === 'rojo' ? 'Rechazado' : 'Pendiente'));
-        html += '<div class="candidato-row' + (esElegido ? ' elegido' : '') + '">' +
+        html += '<div class="candidato-row' + (esElegido ? ' elegido' : '') + (esPeligroso ? ' es-peligroso' : '') + '">' +
           (esElegido ? '<span class="elegido-star">⭐</span>' : '') +
           '<strong>' + escHilo(c['Nombre'] || 'Sin nombre') + '</strong>' +
           (sema ? '<span class="mini-badge ' + escHilo(sema) + '">' + escHilo(semaLabel) + '</span>' : '') +
           '<span class="tel">' + escHilo(c['Teléfono'] || '') + '</span>' +
+          badgePeligrosoHilo(c['Teléfono']) +
           (esElegido ? '<span class="elegido-star">ELEGIDO PARA ESTE PISO</span>' : '') +
         '</div>';
       });
