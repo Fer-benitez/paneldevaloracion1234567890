@@ -2417,6 +2417,20 @@
       <button class="filter-btn" data-sema-filter="">Sin marcar</button>
     </div>
 
+    <!-- NUEVO (23 dic 2026): filtro por etiqueta de teléfono -- funciona EN
+         GENERAL (con "Filtrar por piso/localidad" en "Todos") Y también
+         combinado con un piso/activo concreto, igual que ya hace el filtro
+         de semáforo de arriba. -->
+    <div class="filter-group" id="leadEtiquetaFilterGroup" style="margin-bottom:16px;">
+      <span style="font-size:13px;font-weight:600;color:var(--navy-dark);">Filtrar por etiqueta:</span>
+      <button class="filter-btn active" data-etiqueta-filter="todos">Todos</button>
+      <button class="filter-btn" data-etiqueta-filter="bajo">🟢 Bajo</button>
+      <button class="filter-btn" data-etiqueta-filter="medio">🟡 Medio</button>
+      <button class="filter-btn" data-etiqueta-filter="alto">🟠 Alto</button>
+      <button class="filter-btn" data-etiqueta-filter="funcionario">🏛️ Funcionario</button>
+      <button class="filter-btn" data-etiqueta-filter="">Sin etiqueta</button>
+    </div>
+
     <div class="add-piso-card" id="addLeadCard" style="display:none;">
       <div class="reco-row-2">
         <div class="add-piso-field"><label>Nombre</label><input type="text" id="lNombre"></div>
@@ -5998,6 +6012,24 @@
     return (l['Semáforo'] || '') === filtro;
   }
 
+  // ---- Filtro por etiqueta de teléfono (Bajo/Medio/Alto/Funcionario) --
+  // igual patrón que el de semáforo de arriba, pero la etiqueta vive por
+  // TELÉFONO (window.EtiquetaTel), no en el propio lead.
+  let currentLeadEtiqueta = 'todos';
+  document.querySelectorAll('#leadEtiquetaFilterGroup .filter-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      document.querySelectorAll('#leadEtiquetaFilterGroup .filter-btn').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      currentLeadEtiqueta = btn.dataset.etiquetaFilter;
+      renderLeads();
+    });
+  });
+  function leadMatchesEtiqueta(l, filtro){
+    if(filtro === 'todos') return true;
+    const info = window.EtiquetaTel && window.EtiquetaTel.obtener(l['Teléfono']);
+    return (info ? info.etiqueta : '') === filtro;
+  }
+
   // ---- Buscador por nombre o teléfono ----
   const leadSearchInput = document.getElementById('leadSearchInput');
   let currentLeadSearch = '';
@@ -6041,14 +6073,17 @@
     }
     const escondidoPorFiltro = !leadMatchesSearch(target, currentLeadSearch)
       || (currentLeadPiso && (target['Piso interés'] || '') !== currentLeadPiso)
-      || !leadMatchesSemaforo(target, currentLeadSemaforo);
+      || !leadMatchesSemaforo(target, currentLeadSemaforo)
+      || !leadMatchesEtiqueta(target, currentLeadEtiqueta);
     if(escondidoPorFiltro){
       currentLeadPiso = '';
       currentLeadSearch = '';
       currentLeadSemaforo = 'todos';
+      currentLeadEtiqueta = 'todos';
       leadPisoFilter.value = '';
       leadSearchInput.value = '';
       document.querySelectorAll('#leadSemaforoFilterGroup .filter-btn').forEach(b=> b.classList.toggle('active', b.dataset.semaFilter === 'todos'));
+      document.querySelectorAll('#leadEtiquetaFilterGroup .filter-btn').forEach(b=> b.classList.toggle('active', b.dataset.etiquetaFilter === 'todos'));
       renderLeads();
     }
     const card = document.querySelector('.lead-card[data-numero="' + n + '"]');
@@ -6082,10 +6117,11 @@
     const numberMap = getLeadNumberMap();
 
     const filtroActivo = !!currentLeadPiso || !!currentLeadSearch.trim() || currentLeadSemaforo !== 'todos'
+      || currentLeadEtiqueta !== 'todos'
       || !!currentLeadGenericOp || !!currentLeadGenericZona || !!currentLeadGenericHab;
     const leadsFiltrados = cachedLeads.filter(l => {
       const matchesPiso = !currentLeadPiso || canonicalPiso(l) === currentLeadPiso;
-      return matchesPiso && leadMatchesSearch(l, currentLeadSearch) && leadMatchesSemaforo(l, currentLeadSemaforo) && leadMatchesGenericSubfilter(l);
+      return matchesPiso && leadMatchesSearch(l, currentLeadSearch) && leadMatchesSemaforo(l, currentLeadSemaforo) && leadMatchesEtiqueta(l, currentLeadEtiqueta) && leadMatchesGenericSubfilter(l);
     });
 
     const n1 = leadsFiltrados.filter(l => String(l['Nivel']) !== '2');
