@@ -1132,6 +1132,11 @@
   .vcal-visita-hora.origen-l{background:#1a7d44;}
   .vcal-visita-hora.origen-v{background:#6b3fa0;}
   .vcal-visita-hora.origen-informes{background:var(--orange);color:var(--navy-darker);}
+  /* NUEVO (23 dic 2026): estado del lead (L) dentro de la Trayectoria --
+     mismo verde/rojo que ya se usa en la pestaña L para habilitado/descartado. */
+  .vcal-tray-sema{display:inline-block;font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:999px;margin-left:8px;vertical-align:middle;}
+  .vcal-tray-sema-verde{background:#e5f3ec;color:var(--green);}
+  .vcal-tray-sema-rojo{background:#fbe7e7;color:var(--red);}
   .vcal-visita-hora.origen-super{background:#8a3fc9;}
   .vcal-visita-hora.sin-hora{background:var(--muted,#8a8a8a);}
   .trayectoria-btn{margin-top:4px;margin-bottom:8px;}
@@ -10890,7 +10895,12 @@
       eventos.push({
         origen: 'L', etiqueta: 'Lead (L · WhatsApp)',
         fecha: parseFechaLead(l['Fecha']), fechaTexto: l['Fecha'] ? formatDate(l['Fecha']) : '—',
-        piso: l['Piso interés'] || '', numero: numerosL.get(leadKey(l))
+        piso: l['Piso interés'] || '', numero: numerosL.get(leadKey(l)),
+        // NUEVO (23 dic 2026): semáforo de ESTE lead concreto (verde=Habilitado,
+        // rojo=Descartado) -- pedido de Fer para ver en la Trayectoria si cada
+        // visita fue rechazada o puesta en verde, igual que ya se ve el aviso
+        // de teléfono peligroso.
+        semaforo: l['Semáforo'] || ''
       });
     });
 
@@ -10999,10 +11009,16 @@
     trayectoriaBodyEl.innerHTML = '<div style="display:flex;flex-direction:column;gap:10px;">' + eventos.map((ev, i)=>{
       const esUltimo = i === eventos.length - 1;
       const puedeIr = !!(ev.numero || ev.trayKey || ev.informeUrl);
+      // NUEVO (23 dic 2026): si este lead de L fue puesto en verde (habilitado)
+      // o en rojo (descartado), se ve aquí mismo, igual que el aviso de
+      // teléfono peligroso -- así no hace falta ir a buscarlo a la pestaña L.
+      const semaforoBadge = (ev.origen === 'L' && (ev.semaforo === 'verde' || ev.semaforo === 'rojo'))
+        ? `<span class="vcal-tray-sema vcal-tray-sema-${ev.semaforo}">${ev.semaforo === 'verde' ? '🟢 Habilitado' : '🔴 Descartado'}</span>`
+        : '';
       return `
       <div class="vcal-visita-item ${origenClaseTrayectoria(ev)}" data-idx="${i}" style="${puedeIr ? '' : 'cursor:default;opacity:.75;'}">
         <span class="vcal-visita-hora ${origenClaseTrayectoria(ev)}">${escVenta(ev.fechaTexto)}</span>
-        <strong>${escVenta(ev.etiqueta)}</strong>${esUltimo ? ' <span style="color:var(--muted,#8a8a8a);font-size:11px;">· más reciente</span>' : ''}
+        <strong>${escVenta(ev.etiqueta)}</strong>${esUltimo ? ' <span style="color:var(--muted,#8a8a8a);font-size:11px;">· más reciente</span>' : ''}${semaforoBadge}
         <div style="font-size:12.5px;color:var(--text,#444);margin-top:3px;">${escVenta(ev.piso || 'Sin piso indicado')}</div>
       </div>`;
     }).join('') + '</div>';
