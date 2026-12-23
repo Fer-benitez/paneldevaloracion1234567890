@@ -1323,11 +1323,12 @@
   .lead-card.venta.baro-3{background:linear-gradient(180deg,#d8f2c8,#ffffff);box-shadow:0 5px 16px -8px rgba(45,140,30,0.5);}
   .lead-card.venta.baro-3:not(.semaforo-rojo){border-left-color:var(--green);}
   .baro-badge{background:var(--green);color:#fff;padding:1px 7px;border-radius:9px;font-size:10px;font-weight:700;letter-spacing:.02em;}
-  /* Tarjeta de visita realizada (Leads Idealista) — se colapsa a una barra resumen: piso + fecha */
+  /* Tarjeta de visita realizada (Leads Idealista y, desde el 23 dic 2026,
+     también Leads L) — se colapsa a una barra resumen: piso + fecha */
   .visita-resumen{display:none;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;}
-  .lead-card.venta.visita-hecha > .visita-resumen{display:flex;margin-bottom:2px;}
-  .lead-card.venta.colapsada{padding:12px 16px;}
-  .lead-card.venta.colapsada > *:not(.visita-resumen){display:none;}
+  .lead-card.visita-hecha > .visita-resumen{display:flex;margin-bottom:2px;}
+  .lead-card.colapsada{padding:12px 16px;}
+  .lead-card.colapsada > *:not(.visita-resumen){display:none;}
   .visita-resumen-chevron{font-size:11.5px;font-weight:700;color:var(--gold-dark);flex-shrink:0;white-space:nowrap;}
 
   /* Estado de seguimiento (Leads Idealista, columna Visitas) */
@@ -6010,10 +6011,22 @@
       ['Hoy','Mañana','Otro'].forEach(grupo=>{
         const enGrupo = n2.filter(l => grupoDeVisita(l['Día visita'] || 'Otro') === grupo);
         if(enGrupo.length === 0) return;
+        // NUEVO (23 dic 2026): una visita ya marcada como "realizada" nunca se
+        // ve por encima de una que todavía no se ha marcado -- siempre va
+        // después dentro de su mismo grupo (Hoy/Mañana/Otro), sea cual sea su
+        // hora o fecha. Pedido de Fer, igual que ahora se colapsa a tarjeta
+        // pequeña (ver buildLeadCard / .visita-resumen).
+        function realizadaKey(l){ return l['Visita realizada'] === 'Sí' ? 1 : 0; }
         if(grupo !== 'Otro'){
-          enGrupo.sort((a,b) => (formatHora(a['Hora visita']) || '99:99').localeCompare(formatHora(b['Hora visita']) || '99:99'));
+          enGrupo.sort((a,b) => {
+            const ra = realizadaKey(a), rb = realizadaKey(b);
+            if(ra !== rb) return ra - rb;
+            return (formatHora(a['Hora visita']) || '99:99').localeCompare(formatHora(b['Hora visita']) || '99:99');
+          });
         } else {
           enGrupo.sort((a,b)=>{
+            const ra = realizadaKey(a), rb = realizadaKey(b);
+            if(ra !== rb) return ra - rb;
             const da = parseFechaOtroDisplay(a['Día visita']); const db = parseFechaOtroDisplay(b['Día visita']);
             if(!da && !db) return (formatHora(a['Hora visita'])||'99:99').localeCompare(formatHora(b['Hora visita'])||'99:99');
             if(!da) return 1; if(!db) return -1;
@@ -6116,7 +6129,7 @@
       let sema = l['Semáforo'] || '';
       let realizada = l['Visita realizada'] === 'Sí';
       const esPeligroso = window.PeligroTel && window.PeligroTel.es(l['Teléfono']);
-      card.className = 'lead-card' + (sema ? ' semaforo-' + sema : '') + (selectMode ? ' selecting' : '') + (realizada ? ' visita-hecha' : '') + (esPeligroso ? ' peligroso' : '');
+      card.className = 'lead-card' + (sema ? ' semaforo-' + sema : '') + (selectMode ? ' selecting' : '') + (realizada ? ' visita-hecha colapsada' : '') + (esPeligroso ? ' peligroso' : '');
       card.dataset.fecha = l['Fecha'];
       card.dataset.telefono = l['Teléfono'];
       card.dataset.numero = numero || '';
@@ -6318,6 +6331,14 @@
       ` : '';
 
       card.innerHTML = `
+        <div class="visita-resumen">
+          <div>
+            <strong style="font-size:15px;">${l['Nombre'] || 'Sin nombre'}</strong>
+            <div style="font-size:12.5px;color:var(--text,#444);">${!esGenerico && l['Piso interés'] ? l['Piso interés'] : (l['Día visita'] ? 'Visita: ' + l['Día visita'] : 'Sin piso indicado')}</div>
+            <span class="visita-resumen-fecha" style="font-size:12px;color:var(--muted,#8a8a8a);">✓ Visita realizada</span>
+          </div>
+          <span class="visita-resumen-chevron">▼ Ver ficha</span>
+        </div>
         <div class="lead-number">Lead #${numero || '—'}</div>
         <label class="lead-select-check"><input type="checkbox" class="lead-checkbox"> Seleccionar</label>
         ${moveTarget === '2' ? `<div class="entrada-hora">🕐 Entró a las <span class="entrada-pill">${horaLlegada(l['Fecha']) || '—'}</span></div>` : ''}
@@ -6371,6 +6392,16 @@
         updateBulkDeleteBtn();
       });
 
+      // NUEVO (23 dic 2026): tarjeta colapsada a una barra pequeña cuando la
+      // visita ya está marcada como realizada (mismo patrón que Leads
+      // Idealista) -- clic en la barra para ver la ficha completa sin perder
+      // el colapso al salir de ella.
+      card.querySelector('.visita-resumen').addEventListener('click', ()=>{
+        const ahoraColapsada = card.classList.toggle('colapsada');
+        const chevron = card.querySelector('.visita-resumen-chevron');
+        if(chevron) chevron.textContent = ahoraColapsada ? '▼ Ver ficha' : '▲ Ocultar ficha';
+      });
+
       if(moveTarget === '1'){
         card.querySelector('.visita-realizada-btn').addEventListener('click', async (e)=>{
           const btn = e.currentTarget;
@@ -6382,7 +6413,7 @@
             realizada = !!nuevo;
             l['Visita realizada'] = nuevo;
             updateCachedLead(l['Fecha'], l['Teléfono'], { 'Visita realizada': nuevo });
-            card.className = 'lead-card' + (sema ? ' semaforo-' + sema : '') + (selectMode ? ' selecting' : '') + (realizada ? ' visita-hecha' : '');
+            card.className = 'lead-card' + (sema ? ' semaforo-' + sema : '') + (selectMode ? ' selecting' : '') + (realizada ? ' visita-hecha colapsada' : '');
             btn.textContent = realizada ? '✓ Visita realizada' : 'Marcar visita realizada';
             btn.classList.toggle('active-realizada', realizada);
           } catch(err){ alert('No se pudo guardar. Revisa tu conexión.'); }
@@ -6400,7 +6431,7 @@
           sema = nuevo;
           l['Semáforo'] = nuevo;
           updateCachedLead(l['Fecha'], l['Teléfono'], { 'Semáforo': nuevo });
-          card.className = 'lead-card' + (sema ? ' semaforo-' + sema : '') + (selectMode ? ' selecting' : '') + (realizada ? ' visita-hecha' : '');
+          card.className = 'lead-card' + (sema ? ' semaforo-' + sema : '') + (selectMode ? ' selecting' : '') + (realizada ? ' visita-hecha colapsada' : '');
           card.querySelector('.sema-verde').classList.toggle('active-verde', sema === 'verde');
           card.querySelector('.sema-rojo').classList.toggle('active-rojo', sema === 'rojo');
         } catch(err){ alert('No se pudo guardar. Revisa tu conexión.'); }
@@ -6416,7 +6447,7 @@
           sema = nuevo;
           l['Semáforo'] = nuevo;
           updateCachedLead(l['Fecha'], l['Teléfono'], { 'Semáforo': nuevo });
-          card.className = 'lead-card' + (sema ? ' semaforo-' + sema : '') + (selectMode ? ' selecting' : '') + (realizada ? ' visita-hecha' : '');
+          card.className = 'lead-card' + (sema ? ' semaforo-' + sema : '') + (selectMode ? ' selecting' : '') + (realizada ? ' visita-hecha colapsada' : '');
           card.querySelector('.sema-verde').classList.toggle('active-verde', sema === 'verde');
           card.querySelector('.sema-rojo').classList.toggle('active-rojo', sema === 'rojo');
         } catch(err){ alert('No se pudo guardar. Revisa tu conexión.'); }
