@@ -1401,6 +1401,29 @@
   }
   .peligro-toggle-btn.is-peligroso .peligro-toggle-text{opacity:1;}
   .peligro-toggle-btn.is-peligroso:hover{background:#ff2222;}
+
+  /* NUEVO (23 dic 2026): etiqueta de teléfono (Bajo/Medio/Alto riesgo, o
+     Funcionario) -- a diferencia de "peligroso" (tarjeta en negro, aviso
+     fuerte), esto es un cambio LIGERO: solo una pastilla de color junto al
+     nombre y un selector pequeño para ponerla/quitarla, sin tocar el color
+     del borde (ese ya lo usa el semáforo verde/rojo). Pedido de Fer: poder
+     reconocer un teléfono ya conocido (p.ej. "es funcionario, no pudimos
+     darle la casa") de un vistazo, sin abrir la Trayectoria.*/
+  .etiqueta-tel-badge{
+    display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:800;
+    padding:2px 9px;border-radius:999px;margin-left:6px;vertical-align:middle;color:#fff;
+  }
+  .etiqueta-tel-badge.badge-bajo{background:#2e8b57;}
+  .etiqueta-tel-badge.badge-medio{background:#c98a1f;}
+  .etiqueta-tel-badge.badge-alto{background:#d9622f;}
+  .etiqueta-tel-badge.badge-funcionario{background:#6b3fa0;}
+  .etiqueta-tel-select{
+    display:block;margin-top:8px;border:1.3px solid var(--border);border-radius:999px;
+    padding:5px 10px;font-size:11.5px;font-weight:600;font-family:'Inter',sans-serif;
+    color:var(--muted);background:var(--bg);cursor:pointer;max-width:220px;
+  }
+  .etiqueta-tel-select:focus{outline:none;border-color:var(--gold-dark);}
+
   .peligro-nota-telefono{font-weight:800;color:#ff4d4d;font-size:15px;margin-bottom:2px;}
   .peligro-nota-label{
     display:block;font-size:11.5px;font-weight:700;color:var(--muted);
@@ -3434,6 +3457,70 @@
   }
 
   window.PeligroTel = { cargar, es, esPorDni, esDatos, entradaDatos, nota, marcar, quitar, listar, normalizar, normalizarDni, pedirNota };
+  cargar();
+})();
+</script>
+
+<!-- NUEVO (23 dic 2026): módulo de ETIQUETAS de teléfono (Bajo/Medio/Alto/
+     Funcionario), expuesto en window.EtiquetaTel, igual de patrón que
+     PeligroTel pero más ligero (una sola etiqueta por teléfono, sin DNI).
+     Pedido de Fer: poder marcar un teléfono que ya conocemos (p.ej. "es
+     funcionario, no pudimos darle la casa") para reconocerlo de un vistazo
+     en las tarjetas de L leads, sin tener que abrir la Trayectoria. -->
+<script>
+(function(){
+  const ETIQUETA_URL = 'https://script.google.com/macros/s/AKfycbzwJe2nw_bpxIqsZKvW3mj1eMkG4OkTSPYjrkD6BvPbXze5Q1z0e90kUMqcsB-k-hlgMw/exec';
+  const ETIQUETAS_VALIDAS = ['bajo', 'medio', 'alto', 'funcionario'];
+  let mapa = {}; // teléfono normalizado -> {etiqueta, nota, fecha}
+  let cargado = false;
+  let promesaCarga = null;
+
+  function normalizar(t){ return String(t || '').replace(/\s+/g, '').trim(); }
+
+  function cargar(){
+    if(cargado) return Promise.resolve(mapa);
+    if(promesaCarga) return promesaCarga;
+    promesaCarga = fetch(ETIQUETA_URL + '?tipo=etiquetas_telefono')
+      .then(res => res.json())
+      .then(json => {
+        const nuevoMapa = {};
+        if(json && json.success && Array.isArray(json.data)){
+          json.data.forEach(row => {
+            const tel = normalizar(row['Teléfono']);
+            const etiqueta = String(row['Etiqueta'] || '').trim().toLowerCase();
+            if(tel && ETIQUETAS_VALIDAS.indexOf(etiqueta) !== -1){
+              nuevoMapa[tel] = { etiqueta: etiqueta, nota: row['Nota'] || '', fecha: row['Fecha'] || '' };
+            }
+          });
+        }
+        mapa = nuevoMapa;
+        cargado = true;
+        promesaCarga = null;
+        document.dispatchEvent(new Event('etiqueta-listo'));
+        return mapa;
+      })
+      .catch(() => { promesaCarga = null; return mapa; });
+    return promesaCarga;
+  }
+
+  function obtener(telefono){ return mapa[normalizar(telefono)] || null; }
+
+  async function etiquetar(telefono, etiqueta, notaTexto){
+    const tel = normalizar(telefono);
+    if(!tel || ETIQUETAS_VALIDAS.indexOf(etiqueta) === -1) return;
+    await fetch(ETIQUETA_URL, { method:'POST', mode:'no-cors', body: JSON.stringify({ action:'etiquetar_telefono', telefono: tel, etiqueta: etiqueta, nota: notaTexto || '' }) });
+    mapa[tel] = { etiqueta: etiqueta, nota: notaTexto || '', fecha: new Date().toISOString() };
+    document.dispatchEvent(new CustomEvent('etiqueta-cambiada', { detail:{ telefono: tel } }));
+  }
+  async function quitar(telefono){
+    const tel = normalizar(telefono);
+    if(!tel) return;
+    await fetch(ETIQUETA_URL, { method:'POST', mode:'no-cors', body: JSON.stringify({ action:'quitar_etiqueta_telefono', telefono: tel }) });
+    delete mapa[tel];
+    document.dispatchEvent(new CustomEvent('etiqueta-cambiada', { detail:{ telefono: tel } }));
+  }
+
+  window.EtiquetaTel = { cargar, obtener, etiquetar, quitar, normalizar, ETIQUETAS_VALIDAS };
   cargar();
 })();
 </script>
@@ -6062,6 +6149,11 @@
   window.renderLeadsCards = renderLeads;
   document.addEventListener('peligro-listo', ()=>{ if(cachedLeads.length) renderLeads(); });
   document.addEventListener('peligro-cambiado', ()=>{ if(cachedLeads.length) renderLeads(); });
+  // NUEVO (23 dic 2026): igual que arriba, pero para la etiqueta de teléfono
+  // (Bajo/Medio/Alto/Funcionario) -- repinta las tarjetas de L en cuanto se
+  // pone, cambia o quita una etiqueta.
+  document.addEventListener('etiqueta-listo', ()=>{ if(cachedLeads.length) renderLeads(); });
+  document.addEventListener('etiqueta-cambiada', ()=>{ if(cachedLeads.length) renderLeads(); });
 
   let loadLeadsInFlight = false;
   async function loadLeads(){
@@ -6140,7 +6232,13 @@
       let sema = l['Semáforo'] || '';
       let realizada = l['Visita realizada'] === 'Sí';
       const esPeligroso = window.PeligroTel && window.PeligroTel.es(l['Teléfono']);
-      card.className = 'lead-card' + (sema ? ' semaforo-' + sema : '') + (selectMode ? ' selecting' : '') + (realizada ? ' visita-hecha colapsada' : '') + (esPeligroso ? ' peligroso' : '');
+      // NUEVO (23 dic 2026): etiqueta de teléfono (Bajo/Medio/Alto/Funcionario)
+      // -- pedido de Fer para reconocer de un vistazo a un número ya conocido
+      // (p.ej. "es funcionario, no pudimos darle la casa") sin tener que
+      // abrir la Trayectoria.
+      const infoEtiquetaTel = window.EtiquetaTel && window.EtiquetaTel.obtener(l['Teléfono']);
+      const etiquetaTelVal = infoEtiquetaTel ? infoEtiquetaTel.etiqueta : '';
+      card.className = 'lead-card' + (sema ? ' semaforo-' + sema : '') + (selectMode ? ' selecting' : '') + (realizada ? ' visita-hecha colapsada' : '') + (esPeligroso ? ' peligroso' : '') + (etiquetaTelVal ? ' etiqueta-' + etiquetaTelVal : '');
       card.dataset.fecha = l['Fecha'];
       card.dataset.telefono = l['Teléfono'];
       card.dataset.numero = numero || '';
@@ -6362,7 +6460,7 @@
         <div class="lead-number">Lead #${numero || '—'}</div>
         <label class="lead-select-check"><input type="checkbox" class="lead-checkbox"> Seleccionar</label>
         ${moveTarget === '2' ? `<div class="entrada-hora">🕐 Entró a las <span class="entrada-pill">${horaLlegada(l['Fecha']) || '—'}</span></div>` : ''}
-        <div class="name">${l['Nombre'] || 'Sin nombre'}${esPeligroso ? ' <span class="peligro-badge">⚠️ Peligroso</span>' : ''}</div>
+        <div class="name">${l['Nombre'] || 'Sin nombre'}${esPeligroso ? ' <span class="peligro-badge">⚠️ Peligroso</span>' : ''}${etiquetaTelVal ? ' <span class="etiqueta-tel-badge badge-' + etiquetaTelVal + '">' + ({bajo:'🟢 Bajo', medio:'🟡 Medio', alto:'🟠 Alto', funcionario:'🏛️ Funcionario'}[etiquetaTelVal] || etiquetaTelVal) + '</span>' : ''}</div>
         <div class="meta">${l['Fecha'] ? formatDate(l['Fecha']) : '—'} · ${l['Teléfono'] || '—'}${!esGenerico && l['Piso interés'] ? ' · ' + l['Piso interés'] : ''}${l['Email'] ? ' · ' + l['Email'] : ''}</div>
         ${visitaHtml}
         ${l['Disponibilidad visita'] ? `<div class="meta">🗨️ Dijo que podía: ${l['Disponibilidad visita']}</div>` : ''}
@@ -6388,6 +6486,14 @@
         </div>
         ${l['Teléfono'] ? `<button class="trayectoria-btn edit-reco-btn" style="width:auto;padding:6px 12px;margin-top:8px;font-size:11.5px;">🧭 Ver trayectoria</button>` : ''}
         ${l['Teléfono'] ? `<button type="button" class="peligro-toggle-btn ${esPeligroso ? 'is-peligroso' : ''}" title="${esPeligroso ? 'Quitar marca de peligroso' : 'Marcar como peligroso'}"><span class="peligro-toggle-icon">${esPeligroso ? '✓' : '⚠️'}</span><span class="peligro-toggle-text">${esPeligroso ? 'Quitar marca de peligroso' : 'Marcar como peligroso'}</span></button>` : ''}
+        ${l['Teléfono'] ? `
+        <select class="etiqueta-tel-select" title="Etiquetar este teléfono (se recuerda aunque vuelva a entrar)">
+          <option value="" ${!etiquetaTelVal ? 'selected' : ''}>Sin etiqueta</option>
+          <option value="bajo" ${etiquetaTelVal==='bajo' ? 'selected' : ''}>🟢 Riesgo bajo</option>
+          <option value="medio" ${etiquetaTelVal==='medio' ? 'selected' : ''}>🟡 Riesgo medio</option>
+          <option value="alto" ${etiquetaTelVal==='alto' ? 'selected' : ''}>🟠 Riesgo alto</option>
+          <option value="funcionario" ${etiquetaTelVal==='funcionario' ? 'selected' : ''}>🏛️ Funcionario</option>
+        </select>` : ''}
       `;
       const trayBtnL = card.querySelector('.trayectoria-btn');
       if(trayBtnL){
@@ -6403,6 +6509,22 @@
             const datos = await window.PeligroTel.pedirNota(l['Teléfono'], { nombre: l['Nombre'] || '' });
             if(!datos) return; // cancelado
             await window.PeligroTel.marcar(l['Teléfono'], datos.nota, datos.nombre, datos.dni);
+          }
+        });
+      }
+      // NUEVO (23 dic 2026): selector de etiqueta de teléfono (Bajo/Medio/
+      // Alto/Funcionario) -- al cambiar, guarda o quita la etiqueta y
+      // repinta todas las tarjetas de ese mismo teléfono (evento
+      // 'etiqueta-cambiada', ya escuchado por renderLeads más arriba).
+      const etiquetaSelectL = card.querySelector('.etiqueta-tel-select');
+      if(etiquetaSelectL){
+        etiquetaSelectL.addEventListener('click', (e)=> e.stopPropagation());
+        etiquetaSelectL.addEventListener('change', async (e)=>{
+          const nuevaEtiqueta = e.target.value;
+          if(nuevaEtiqueta){
+            await window.EtiquetaTel.etiquetar(l['Teléfono'], nuevaEtiqueta, '');
+          } else {
+            await window.EtiquetaTel.quitar(l['Teléfono']);
           }
         });
       }
@@ -6434,7 +6556,7 @@
             realizada = !!nuevo;
             l['Visita realizada'] = nuevo;
             updateCachedLead(l['Fecha'], l['Teléfono'], { 'Visita realizada': nuevo });
-            card.className = 'lead-card' + (sema ? ' semaforo-' + sema : '') + (selectMode ? ' selecting' : '') + (realizada ? ' visita-hecha colapsada' : '');
+            card.className = 'lead-card' + (sema ? ' semaforo-' + sema : '') + (selectMode ? ' selecting' : '') + (realizada ? ' visita-hecha colapsada' : '') + (esPeligroso ? ' peligroso' : '') + (etiquetaTelVal ? ' etiqueta-' + etiquetaTelVal : '');
             btn.textContent = realizada ? '✓ Visita realizada' : 'Marcar visita realizada';
             btn.classList.toggle('active-realizada', realizada);
           } catch(err){ alert('No se pudo guardar. Revisa tu conexión.'); }
@@ -6452,7 +6574,7 @@
           sema = nuevo;
           l['Semáforo'] = nuevo;
           updateCachedLead(l['Fecha'], l['Teléfono'], { 'Semáforo': nuevo });
-          card.className = 'lead-card' + (sema ? ' semaforo-' + sema : '') + (selectMode ? ' selecting' : '') + (realizada ? ' visita-hecha colapsada' : '');
+          card.className = 'lead-card' + (sema ? ' semaforo-' + sema : '') + (selectMode ? ' selecting' : '') + (realizada ? ' visita-hecha colapsada' : '') + (esPeligroso ? ' peligroso' : '') + (etiquetaTelVal ? ' etiqueta-' + etiquetaTelVal : '');
           card.querySelector('.sema-verde').classList.toggle('active-verde', sema === 'verde');
           card.querySelector('.sema-rojo').classList.toggle('active-rojo', sema === 'rojo');
         } catch(err){ alert('No se pudo guardar. Revisa tu conexión.'); }
@@ -6468,7 +6590,7 @@
           sema = nuevo;
           l['Semáforo'] = nuevo;
           updateCachedLead(l['Fecha'], l['Teléfono'], { 'Semáforo': nuevo });
-          card.className = 'lead-card' + (sema ? ' semaforo-' + sema : '') + (selectMode ? ' selecting' : '') + (realizada ? ' visita-hecha colapsada' : '');
+          card.className = 'lead-card' + (sema ? ' semaforo-' + sema : '') + (selectMode ? ' selecting' : '') + (realizada ? ' visita-hecha colapsada' : '') + (esPeligroso ? ' peligroso' : '') + (etiquetaTelVal ? ' etiqueta-' + etiquetaTelVal : '');
           card.querySelector('.sema-verde').classList.toggle('active-verde', sema === 'verde');
           card.querySelector('.sema-rojo').classList.toggle('active-rojo', sema === 'rojo');
         } catch(err){ alert('No se pudo guardar. Revisa tu conexión.'); }
