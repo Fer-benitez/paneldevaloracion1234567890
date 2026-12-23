@@ -1423,6 +1423,10 @@
     color:var(--muted);background:var(--bg);cursor:pointer;max-width:220px;
   }
   .etiqueta-tel-select:focus{outline:none;border-color:var(--gold-dark);}
+  /* NUEVO (23 dic 2026): cuando va dentro de la fila de botones de Habilitar/
+     Descartar (pedido de Fer: ponerlo al lado), se quita el margen superior
+     para que quede alineado con los botones en vez de verse descolgado. */
+  .lead-card .actions .etiqueta-tel-select{display:inline-block;margin-top:0;align-self:center;}
 
   .peligro-nota-telefono{font-weight:800;color:#ff4d4d;font-size:15px;margin-bottom:2px;}
   .peligro-nota-label{
@@ -6477,6 +6481,14 @@
           ${waPhone ? `<a class="wa-link" href="https://wa.me/${waPhone}" target="_blank" rel="noopener">WhatsApp</a>` : ''}
           <button class="sema-toggle sema-verde ${sema==='verde'?'active-verde':''}">🟢 Habilitar</button>
           <button class="sema-toggle sema-rojo ${sema==='rojo'?'active-rojo':''}">🔴 Descartar</button>
+          ${l['Teléfono'] ? `
+          <select class="etiqueta-tel-select" title="Etiquetar este teléfono (se recuerda aunque vuelva a entrar)">
+            <option value="" ${!etiquetaTelVal ? 'selected' : ''}>Sin etiqueta</option>
+            <option value="bajo" ${etiquetaTelVal==='bajo' ? 'selected' : ''}>🟢 Riesgo bajo</option>
+            <option value="medio" ${etiquetaTelVal==='medio' ? 'selected' : ''}>🟡 Riesgo medio</option>
+            <option value="alto" ${etiquetaTelVal==='alto' ? 'selected' : ''}>🟠 Riesgo alto</option>
+            <option value="funcionario" ${etiquetaTelVal==='funcionario' ? 'selected' : ''}>🏛️ Funcionario</option>
+          </select>` : ''}
         </div>
         <div class="actions" style="margin-top:8px;">
           ${moveTarget === '1' ? `<button class="visita-realizada-btn ${realizada ? 'active-realizada' : ''}">${realizada ? '✓ Visita realizada' : 'Marcar visita realizada'}</button>` : ''}
@@ -6486,14 +6498,6 @@
         </div>
         ${l['Teléfono'] ? `<button class="trayectoria-btn edit-reco-btn" style="width:auto;padding:6px 12px;margin-top:8px;font-size:11.5px;">🧭 Ver trayectoria</button>` : ''}
         ${l['Teléfono'] ? `<button type="button" class="peligro-toggle-btn ${esPeligroso ? 'is-peligroso' : ''}" title="${esPeligroso ? 'Quitar marca de peligroso' : 'Marcar como peligroso'}"><span class="peligro-toggle-icon">${esPeligroso ? '✓' : '⚠️'}</span><span class="peligro-toggle-text">${esPeligroso ? 'Quitar marca de peligroso' : 'Marcar como peligroso'}</span></button>` : ''}
-        ${l['Teléfono'] ? `
-        <select class="etiqueta-tel-select" title="Etiquetar este teléfono (se recuerda aunque vuelva a entrar)">
-          <option value="" ${!etiquetaTelVal ? 'selected' : ''}>Sin etiqueta</option>
-          <option value="bajo" ${etiquetaTelVal==='bajo' ? 'selected' : ''}>🟢 Riesgo bajo</option>
-          <option value="medio" ${etiquetaTelVal==='medio' ? 'selected' : ''}>🟡 Riesgo medio</option>
-          <option value="alto" ${etiquetaTelVal==='alto' ? 'selected' : ''}>🟠 Riesgo alto</option>
-          <option value="funcionario" ${etiquetaTelVal==='funcionario' ? 'selected' : ''}>🏛️ Funcionario</option>
-        </select>` : ''}
       `;
       const trayBtnL = card.querySelector('.trayectoria-btn');
       if(trayBtnL){
