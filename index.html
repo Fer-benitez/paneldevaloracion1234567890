@@ -656,6 +656,17 @@
   /* Leads de VALORACIÓN (formulario "Valora tu propiedad" de habiclic.com) */
   .tag-valoracion-badge{background:#e2231a;color:#fff;}
   .tag-local-badge{background:#ffcf33;color:#17181a;}
+.tag-comprador-badge{background:#17181a;color:#ffcf33;border:1px solid #ffcf33;}
+.pv-hc-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 9px;margin-top:10px;padding:8px 10px;border:1.5px dashed var(--border,#ddd);border-radius:9px;font-size:12.5px;font-weight:700;}
+.pv-hc-row.on{border-style:solid;border-color:#e2231a;background:rgba(226,35,26,.06);}
+.pv-hc-sw{position:relative;width:38px;height:22px;flex-shrink:0;}
+.pv-hc-sw input{opacity:0;width:0;height:0;position:absolute;}
+.pv-hc-sw span{position:absolute;inset:0;border-radius:999px;background:#c9c9c9;cursor:pointer;transition:background .2s;}
+.pv-hc-sw span:before{content:"";position:absolute;width:16px;height:16px;left:3px;top:3px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.3);}
+.pv-hc-sw input:checked+span{background:#e2231a;}
+.pv-hc-sw input:checked+span:before{transform:translateX(16px);}
+.pv-hc-ref{margin-left:auto;font-size:11px;font-weight:700;color:#e2231a;white-space:nowrap;}
+.pv-hc-ref a{color:inherit;}
   .tag-meta-badge{background:#1877f2;color:#fff;margin-left:6px;}
   .lead-card .valoracion-datos{font-size:12.5px;line-height:1.45;color:var(--text);margin-bottom:10px;display:flex;flex-direction:column;gap:8px;}
   .val-next{border-radius:10px;padding:10px 12px;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:space-between;gap:8px;}
@@ -6320,6 +6331,15 @@
         ['ocupa','🔑 Ocupación',['Ocupación','Renta (€/mes)','Fin del contrato']],
         ['precio','💶 Precio que tiene en mente',['Precio que tiene en mente']]
       ];
+      // NUEVO (23 dic 2026): comprador que busca local, desde habiclic.com/locales-en-venta.html
+      const esCompradorLocal = /^COMPRADOR\s*·\s*LOCAL/i.test(String(l['Piso interés'] || '').trim());
+      const GRUPOS_COMPRADOR = [
+        ['inmueble','🔎 Qué local busca',['Local de interés','Para qué','Zonas','Metros','Presupuesto','Actividad']]
+      ];
+      const compradorHtml = esCompradorLocal ? `
+        <div class="lead-tags"><span class="lead-tag tag-comprador-badge">🔎 BUSCA LOCAL</span></div>
+        ${l['Notas'] ? `<div class="valoracion-datos">${pintarValoracion(l['Notas'], escValoracion, GRUPOS_COMPRADOR)}</div>` : ''}
+      ` : '';
       const esMeta = esValoracion && /Origen:\s*META/i.test(String(l['Notas'] || ''));
       const localHtml = esLocalVenta ? `
         <div class="lead-tags"><span class="lead-tag tag-local-badge">🏪 LOCAL EN VENTA</span></div>
@@ -6348,12 +6368,13 @@
         ${l['Disponibilidad visita'] ? `<div class="meta">🗨️ Dijo que podía: ${l['Disponibilidad visita']}</div>` : ''}
         ${valoracionHtml}
         ${localHtml}
+        ${compradorHtml}
         ${genericDetailsHtml}
         ${perfilTagsHtml}
         ${l['Presentación'] ? `<div class="notes"><strong>Sobre ellos:</strong> ${l['Presentación']}</div>` : ''}
         ${l['Trabajo e ingresos'] ? `<div class="notes"><strong>Trabajo/ingresos:</strong> ${l['Trabajo e ingresos']}</div>` : ''}
         <div class="meta">${l['Consentimiento RGPD'] ? '✓ RGPD aceptado' + (l['Fecha consentimiento'] ? ' · ' + l['Fecha consentimiento'] : '') : '✕ RGPD no consta'}</div>
-        ${l['Notas'] && !esValoracion && !esLocalVenta ? `<div class="notes">${l['Notas']}</div>` : ''}
+        ${l['Notas'] && !esValoracion && !esLocalVenta && !esCompradorLocal ? `<div class="notes">${l['Notas']}</div>` : ''}
         <div class="actions">
           ${waPhone ? `<a class="wa-link" href="https://wa.me/${waPhone}" target="_blank" rel="noopener">WhatsApp</a>` : ''}
           <button class="sema-toggle sema-verde ${sema==='verde'?'active-verde':''}">🟢 Habilitar</button>
@@ -8390,6 +8411,11 @@
           <button class="estado-venta-btn" data-estado="Vendida">${vendidaLabel}</button>
         </div>
       `;
+      // NUEVO (23 dic 2026): interruptor "Publicar en HabiClic" (apagado por defecto).
+      // Encendido = sale en habiclic.com/locales-en-venta.html, solo con los datos
+      // públicos (nunca la dirección, el enlace de Idealista ni datos internos).
+      const hcPublicado = /^(s[ií]|true|1|x|yes)$/i.test((p['PublicarHabiclic'] || '').toString().trim());
+      const hcRef = (p['RefHabiclic'] || '').toString().trim();
       const precio = (p['Precio'] || '').toString().trim();
       const precioAnteriorTxt = (p['PrecioAnterior'] || '').toString().trim();
       const hayBajadaPrecio = precioAnteriorTxt && pvParsearPrecio(precioAnteriorTxt) > pvParsearPrecio(precio);
@@ -8443,6 +8469,11 @@
           ${metaLine}
           ${miniaturas}
           ${estadoBotones}
+          <div class="pv-hc-row ${hcPublicado ? 'on' : ''}">
+            <label class="pv-hc-sw"><input type="checkbox" class="pv-hc-input" ${hcPublicado ? 'checked' : ''}><span></span></label>
+            <span style="white-space:nowrap;">🌐 Publicar en HabiClic</span>
+            ${hcPublicado ? `<span class="pv-hc-ref">Ref ${escVenta(hcRef)} · <a href="https://www.habiclic.com/locales-en-venta.html" target="_blank" rel="noopener">ver</a></span>` : ''}
+          </div>
           <button class="pv-precio-toggle" style="margin-top:9px;background:transparent;border:none;color:var(--gold-dark);font-weight:700;font-size:12px;cursor:pointer;padding:0;font-family:'Inter',sans-serif;">✎ ${precio ? (esAlquilerCard ? 'Editar renta' : 'Editar precio') : (esAlquilerCard ? 'Poner renta' : 'Poner precio')}</button>
           <div class="add-piso-field pv-precio-box" style="margin-top:8px;margin-bottom:0;display:none;">
             <label style="margin-bottom:4px;">${esAlquilerCard ? 'Renta mensual' : 'Precio de venta'}</label>
@@ -8476,6 +8507,21 @@
         </div>
       `;
       card.querySelector('.pv-editar-btn').addEventListener('click', ()=> openPropVentaEdit(p));
+      card.querySelector('.pv-hc-input').addEventListener('change', async (e)=>{
+        const input = e.currentTarget, publicar = input.checked;
+        let ref = (p['RefHabiclic'] || '').toString().trim();
+        if(publicar && !ref){
+          const usadas = new Set(cachedPropiedadesVenta.map(x=>(x['RefHabiclic']||'').toString().trim()));
+          do { ref = 'L-' + Math.random().toString(36).slice(2,5).toUpperCase(); } while(usadas.has(ref));
+        }
+        input.disabled = true;
+        try{
+          await fetch(APPS_SCRIPT_URL_VENTA, { method:'POST', mode:'no-cors', body: JSON.stringify({ action:'actualizar_publicar_habiclic', direccion: p['Dirección'], link: p['Link'], publicar: publicar, ref: ref }) });
+          p['PublicarHabiclic'] = publicar ? 'Sí' : '';
+          if(ref) p['RefHabiclic'] = ref;
+          renderPropiedadesVentaCards();
+        } catch(err){ input.checked = !publicar; input.disabled = false; alert('No se pudo guardar. Revisa tu conexión.'); }
+      });
       const pvDescToggle = card.querySelector('.pv-desc-toggle');
       if(pvDescToggle){
         pvDescToggle.addEventListener('click', ()=>{
