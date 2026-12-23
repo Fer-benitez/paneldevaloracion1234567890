@@ -655,6 +655,7 @@
   .tag-generico-badge{background:var(--navy-dark);color:#fff;}
   /* Leads de VALORACIÓN (formulario "Valora tu propiedad" de habiclic.com) */
   .tag-valoracion-badge{background:#e2231a;color:#fff;}
+  .tag-local-badge{background:#ffcf33;color:#17181a;}
   .tag-meta-badge{background:#1877f2;color:#fff;margin-left:6px;}
   .lead-card .valoracion-datos{font-size:12.5px;line-height:1.45;color:var(--text);margin-bottom:10px;display:flex;flex-direction:column;gap:8px;}
   .val-next{border-radius:10px;padding:10px 12px;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:space-between;gap:8px;}
@@ -6256,8 +6257,8 @@
       // (nunca se mete tal cual en innerHTML) y se muestra línea a línea.
       const esValoracion = String(l['Piso interés'] || '').trim().toUpperCase() === 'VALORACION';
       function escValoracion(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
-      function pintarValoracion(notas, esc){
-        const GRUPOS = [
+      function pintarValoracion(notas, esc, gruposPropios){
+        const GRUPOS = gruposPropios || [
           ['precio','💶 Valoración',['Estimación','Valor central','Precio ajustado €/m²']],
           ['inmueble','🏠 Inmueble',['Operación','Tipo','Distrito','Dirección','Superficie (m²)','Año de construcción','Habitaciones','Baños','Planta','Ascensor','A pie de calle','Escaparates','Licencia','Salida de humos','Terraza','Estado','Extras']],
           ['ocupa','🔑 Ocupación',['Ocupación','Renta del inquilino (€/mes)','Fin del contrato']],
@@ -6292,7 +6293,20 @@
         if (resto) html += `<div class="val-grp origen"><h5>📣 Origen y otros</h5>${resto}</div>`;
         return html;
       }
+      // NUEVO (23 dic 2026): lead de "¿Tienes un local? Tenemos comprador" de
+      // habiclic.com/local.html ("Piso interés" = LOCAL · VENTA). Se pinta igual
+      // que la valoración (escapado y por grupos), con su propia etiqueta amarilla.
+      const esLocalVenta = /^LOCAL\s*·\s*VENTA/i.test(String(l['Piso interés'] || '').trim());
+      const GRUPOS_LOCAL = [
+        ['inmueble','🏪 Local en venta',['Dirección','Municipio / barrio','Superficie (m²)','A pie de calle','Licencia','Actividad de la licencia','Descripción']],
+        ['ocupa','🔑 Ocupación',['Ocupación','Renta (€/mes)','Fin del contrato']],
+        ['precio','💶 Precio que tiene en mente',['Precio que tiene en mente']]
+      ];
       const esMeta = esValoracion && /Origen:\s*META/i.test(String(l['Notas'] || ''));
+      const localHtml = esLocalVenta ? `
+        <div class="lead-tags"><span class="lead-tag tag-local-badge">🏪 LOCAL EN VENTA</span></div>
+        ${l['Notas'] ? `<div class="valoracion-datos">${pintarValoracion(l['Notas'], escValoracion, GRUPOS_LOCAL)}</div>` : ''}
+      ` : '';
       const valoracionHtml = esValoracion ? `
         <div class="lead-tags"><span class="lead-tag tag-valoracion-badge">🏷️ VALORACIÓN</span>${esMeta ? '<span class="lead-tag tag-meta-badge">📣 META</span>' : ''}</div>
         ${l['Notas'] ? `<div class="valoracion-datos">${pintarValoracion(l['Notas'], escValoracion)}</div>` : ''}
@@ -6307,12 +6321,13 @@
         ${visitaHtml}
         ${l['Disponibilidad visita'] ? `<div class="meta">🗨️ Dijo que podía: ${l['Disponibilidad visita']}</div>` : ''}
         ${valoracionHtml}
+        ${localHtml}
         ${genericDetailsHtml}
         ${perfilTagsHtml}
         ${l['Presentación'] ? `<div class="notes"><strong>Sobre ellos:</strong> ${l['Presentación']}</div>` : ''}
         ${l['Trabajo e ingresos'] ? `<div class="notes"><strong>Trabajo/ingresos:</strong> ${l['Trabajo e ingresos']}</div>` : ''}
         <div class="meta">${l['Consentimiento RGPD'] ? '✓ RGPD aceptado' + (l['Fecha consentimiento'] ? ' · ' + l['Fecha consentimiento'] : '') : '✕ RGPD no consta'}</div>
-        ${l['Notas'] && !esValoracion ? `<div class="notes">${l['Notas']}</div>` : ''}
+        ${l['Notas'] && !esValoracion && !esLocalVenta ? `<div class="notes">${l['Notas']}</div>` : ''}
         <div class="actions">
           ${waPhone ? `<a class="wa-link" href="https://wa.me/${waPhone}" target="_blank" rel="noopener">WhatsApp</a>` : ''}
           <button class="sema-toggle sema-verde ${sema==='verde'?'active-verde':''}">🟢 Habilitar</button>
