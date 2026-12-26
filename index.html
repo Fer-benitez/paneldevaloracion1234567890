@@ -1428,6 +1428,60 @@
      para que quede alineado con los botones en vez de verse descolgado. */
   .lead-card .actions .etiqueta-tel-select{display:inline-block;margin-top:0;align-self:center;}
 
+  /* NUEVO (26 dic 2026): resultado de la visita (Llegó tarde / No se
+     presentó), pedido de Fer para L leads -- igual que la etiqueta de
+     riesgo, es una pastilla junto al nombre + un selector pequeño junto al
+     botón "Marcar visita realizada", sin tocar el color de la tarjeta. */
+  .visita-tel-badge{
+    display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:800;
+    padding:2px 9px;border-radius:999px;margin-left:6px;vertical-align:middle;color:#fff;
+  }
+  .visita-tel-badge.badge-tarde{background:#b5651d;}
+  .visita-tel-badge.badge-no_presento{background:#a83232;}
+  .visita-tel-select{
+    display:inline-block;margin-top:8px;border:1.3px solid var(--border);border-radius:999px;
+    padding:5px 10px;font-size:11.5px;font-weight:600;font-family:'Inter',sans-serif;
+    color:var(--muted);background:var(--bg);cursor:pointer;max-width:220px;
+  }
+  .visita-tel-select:focus{outline:none;border-color:var(--gold-dark);}
+
+  /* NUEVO (26 dic 2026): IMPRESENTABLE -- a diferencia de la etiqueta de
+     riesgo (ligera) y de "peligroso" (ya existente, negro puro), esto es
+     un botón de marca permanente pedido por Fer: siempre que este teléfono
+     vuelva a aparecer, toda la tarjeta cambia de color para que se vea de
+     un vistazo, sin mirar la Trayectoria. Color propio (granate) para no
+     confundirse con "peligroso". */
+  .lead-card.impresentable{
+    background:#2a0000 !important;border-color:#2a0000 !important;border-left-color:#000 !important;
+    opacity:1 !important;filter:none !important;
+  }
+  .lead-card.impresentable .name{color:#ff6b6b !important;text-decoration:none !important;}
+  .lead-card.impresentable .meta, .lead-card.impresentable .notes{color:#d8d8d8 !important;}
+  .impresentable-badge{
+    display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:800;
+    padding:3px 10px;border-radius:999px;text-transform:uppercase;letter-spacing:0.03em;
+    background:#000;color:#fff;border:1px solid #ff6b6b;
+  }
+  .impresentable-toggle-btn{
+    display:inline-flex;align-items:center;gap:6px;
+    background:transparent;color:#8a2f2f;border:1.3px solid rgba(154,30,30,0.35);
+    padding:5px 7px;border-radius:999px;font-weight:700;font-size:11px;cursor:pointer;
+    font-family:'Inter',sans-serif;margin-top:6px;vertical-align:middle;
+    max-width:28px;overflow:hidden;white-space:nowrap;
+    transition:max-width .22s ease, background .2s ease, color .2s ease, border-color .2s ease, padding .2s ease;
+  }
+  .impresentable-toggle-btn .impresentable-toggle-icon{flex:none;font-size:13px;line-height:1;}
+  .impresentable-toggle-btn .impresentable-toggle-text{opacity:0;transition:opacity .12s ease;}
+  .impresentable-toggle-btn:hover, .impresentable-toggle-btn:focus-visible{
+    max-width:230px;padding:7px 12px;background:#2a0000;color:#ff8a8a;border-color:#9a1e1e;
+  }
+  .impresentable-toggle-btn:hover .impresentable-toggle-text, .impresentable-toggle-btn:focus-visible .impresentable-toggle-text{opacity:1;}
+  .impresentable-toggle-btn.is-impresentable{
+    max-width:230px;padding:7px 12px;background:#000;color:#ff6b6b;border-color:#ff6b6b;
+  }
+  .impresentable-toggle-btn.is-impresentable .impresentable-toggle-text{opacity:1;}
+  .impresentable-toggle-btn.is-impresentable:hover{background:#2a0000;}
+
   .peligro-nota-telefono{font-weight:800;color:#ff4d4d;font-size:15px;margin-bottom:2px;}
   .peligro-nota-label{
     display:block;font-size:11.5px;font-weight:700;color:var(--muted);
@@ -3539,6 +3593,124 @@
   }
 
   window.EtiquetaTel = { cargar, obtener, etiquetar, quitar, normalizar, ETIQUETAS_VALIDAS };
+  cargar();
+})();
+</script>
+
+<!-- NUEVO (26 dic 2026): resultado de la visita (Llegó tarde / No se
+     presentó) por teléfono, pedido de Fer. Mismo patrón que EtiquetaTel. -->
+<script>
+(function(){
+  const VISITA_URL = 'https://script.google.com/macros/s/AKfycbzwJe2nw_bpxIqsZKvW3mj1eMkG4OkTSPYjrkD6BvPbXze5Q1z0e90kUMqcsB-k-hlgMw/exec';
+  const RESULTADOS_VALIDOS = ['tarde', 'no_presento'];
+  let mapa = {}; // teléfono normalizado -> {resultado, fecha}
+  let cargado = false;
+  let promesaCarga = null;
+
+  function normalizar(t){ return String(t || '').replace(/\s+/g, '').trim(); }
+
+  function cargar(){
+    if(cargado) return Promise.resolve(mapa);
+    if(promesaCarga) return promesaCarga;
+    promesaCarga = fetch(VISITA_URL + '?tipo=visita_resultado_telefono')
+      .then(res => res.json())
+      .then(json => {
+        const nuevoMapa = {};
+        if(json && json.success && Array.isArray(json.data)){
+          json.data.forEach(row => {
+            const tel = normalizar(row['Teléfono']);
+            const resultado = String(row['Resultado'] || '').trim().toLowerCase();
+            if(tel && RESULTADOS_VALIDOS.indexOf(resultado) !== -1){
+              nuevoMapa[tel] = { resultado: resultado, fecha: row['Fecha'] || '' };
+            }
+          });
+        }
+        mapa = nuevoMapa;
+        cargado = true;
+        promesaCarga = null;
+        document.dispatchEvent(new Event('visitatel-listo'));
+        return mapa;
+      })
+      .catch(() => { promesaCarga = null; return mapa; });
+    return promesaCarga;
+  }
+
+  function obtener(telefono){ return mapa[normalizar(telefono)] || null; }
+
+  async function marcar(telefono, resultado){
+    const tel = normalizar(telefono);
+    if(!tel || RESULTADOS_VALIDOS.indexOf(resultado) === -1) return;
+    await fetch(VISITA_URL, { method:'POST', mode:'no-cors', body: JSON.stringify({ action:'marcar_visita_resultado', telefono: tel, resultado: resultado }) });
+    mapa[tel] = { resultado: resultado, fecha: new Date().toISOString() };
+    document.dispatchEvent(new CustomEvent('visitatel-cambiada', { detail:{ telefono: tel } }));
+  }
+  async function quitar(telefono){
+    const tel = normalizar(telefono);
+    if(!tel) return;
+    await fetch(VISITA_URL, { method:'POST', mode:'no-cors', body: JSON.stringify({ action:'quitar_visita_resultado', telefono: tel }) });
+    delete mapa[tel];
+    document.dispatchEvent(new CustomEvent('visitatel-cambiada', { detail:{ telefono: tel } }));
+  }
+
+  window.VisitaTel = { cargar, obtener, marcar, quitar, normalizar, RESULTADOS_VALIDOS };
+  cargar();
+})();
+</script>
+
+<!-- NUEVO (26 dic 2026): marca permanente "IMPRESENTABLE" por teléfono,
+     pedido de Fer -- botón que, al marcarlo, hace que la tarjeta cambie de
+     color (granate oscuro) siempre que ese número vuelva a aparecer.
+     Mismo patrón que PeligroTel pero sin nota (solo on/off). -->
+<script>
+(function(){
+  const IMPRESENTABLE_URL = 'https://script.google.com/macros/s/AKfycbzwJe2nw_bpxIqsZKvW3mj1eMkG4OkTSPYjrkD6BvPbXze5Q1z0e90kUMqcsB-k-hlgMw/exec';
+  let mapa = {}; // teléfono normalizado -> true
+  let cargado = false;
+  let promesaCarga = null;
+
+  function normalizar(t){ return String(t || '').replace(/\s+/g, '').trim(); }
+
+  function cargar(){
+    if(cargado) return Promise.resolve(mapa);
+    if(promesaCarga) return promesaCarga;
+    promesaCarga = fetch(IMPRESENTABLE_URL + '?tipo=impresentable_telefono')
+      .then(res => res.json())
+      .then(json => {
+        const nuevoMapa = {};
+        if(json && json.success && Array.isArray(json.data)){
+          json.data.forEach(row => {
+            const tel = normalizar(row['Teléfono']);
+            if(tel) nuevoMapa[tel] = true;
+          });
+        }
+        mapa = nuevoMapa;
+        cargado = true;
+        promesaCarga = null;
+        document.dispatchEvent(new Event('impresentable-listo'));
+        return mapa;
+      })
+      .catch(() => { promesaCarga = null; return mapa; });
+    return promesaCarga;
+  }
+
+  function es(telefono){ return !!mapa[normalizar(telefono)]; }
+
+  async function marcar(telefono){
+    const tel = normalizar(telefono);
+    if(!tel) return;
+    await fetch(IMPRESENTABLE_URL, { method:'POST', mode:'no-cors', body: JSON.stringify({ action:'marcar_impresentable', telefono: tel }) });
+    mapa[tel] = true;
+    document.dispatchEvent(new CustomEvent('impresentable-cambiada', { detail:{ telefono: tel } }));
+  }
+  async function quitar(telefono){
+    const tel = normalizar(telefono);
+    if(!tel) return;
+    await fetch(IMPRESENTABLE_URL, { method:'POST', mode:'no-cors', body: JSON.stringify({ action:'quitar_impresentable', telefono: tel }) });
+    delete mapa[tel];
+    document.dispatchEvent(new CustomEvent('impresentable-cambiada', { detail:{ telefono: tel } }));
+  }
+
+  window.ImpresentableTel = { cargar, es, marcar, quitar, normalizar };
   cargar();
 })();
 </script>
@@ -6194,6 +6366,12 @@
   // pone, cambia o quita una etiqueta.
   document.addEventListener('etiqueta-listo', ()=>{ if(cachedLeads.length) renderLeads(); });
   document.addEventListener('etiqueta-cambiada', ()=>{ if(cachedLeads.length) renderLeads(); });
+  // NUEVO (26 dic 2026): resultado de visita (Llegó tarde / No se presentó)
+  // e IMPRESENTABLE -- repinta las tarjetas de L en cuanto se marcan/quitan.
+  document.addEventListener('visitatel-listo', ()=>{ if(cachedLeads.length) renderLeads(); });
+  document.addEventListener('visitatel-cambiada', ()=>{ if(cachedLeads.length) renderLeads(); });
+  document.addEventListener('impresentable-listo', ()=>{ if(cachedLeads.length) renderLeads(); });
+  document.addEventListener('impresentable-cambiada', ()=>{ if(cachedLeads.length) renderLeads(); });
 
   let loadLeadsInFlight = false;
   async function loadLeads(){
@@ -6278,7 +6456,13 @@
       // abrir la Trayectoria.
       const infoEtiquetaTel = window.EtiquetaTel && window.EtiquetaTel.obtener(l['Teléfono']);
       const etiquetaTelVal = infoEtiquetaTel ? infoEtiquetaTel.etiqueta : '';
-      card.className = 'lead-card' + (sema ? ' semaforo-' + sema : '') + (selectMode ? ' selecting' : '') + (realizada ? ' visita-hecha colapsada' : '') + (esPeligroso ? ' peligroso' : '') + (etiquetaTelVal ? ' etiqueta-' + etiquetaTelVal : '');
+      // NUEVO (26 dic 2026): resultado de la visita (Llegó tarde / No se
+      // presentó) e IMPRESENTABLE -- pedido de Fer, ver nota en los módulos
+      // VisitaTel/ImpresentableTel más arriba.
+      const infoVisitaTel = window.VisitaTel && window.VisitaTel.obtener(l['Teléfono']);
+      const visitaTelVal = infoVisitaTel ? infoVisitaTel.resultado : '';
+      const esImpresentable = window.ImpresentableTel && window.ImpresentableTel.es(l['Teléfono']);
+      card.className = 'lead-card' + (sema ? ' semaforo-' + sema : '') + (selectMode ? ' selecting' : '') + (realizada ? ' visita-hecha colapsada' : '') + (esPeligroso ? ' peligroso' : '') + (etiquetaTelVal ? ' etiqueta-' + etiquetaTelVal : '') + (esImpresentable ? ' impresentable' : '');
       card.dataset.fecha = l['Fecha'];
       card.dataset.telefono = l['Teléfono'];
       card.dataset.numero = numero || '';
@@ -6500,7 +6684,7 @@
         <div class="lead-number">Lead #${numero || '—'}</div>
         <label class="lead-select-check"><input type="checkbox" class="lead-checkbox"> Seleccionar</label>
         ${moveTarget === '2' ? `<div class="entrada-hora">🕐 Entró a las <span class="entrada-pill">${horaLlegada(l['Fecha']) || '—'}</span></div>` : ''}
-        <div class="name">${l['Nombre'] || 'Sin nombre'}${esPeligroso ? ' <span class="peligro-badge">⚠️ Peligroso</span>' : ''}${etiquetaTelVal ? ' <span class="etiqueta-tel-badge badge-' + etiquetaTelVal + '">' + ({bajo:'🟢 Bajo', medio:'🟡 Medio', alto:'🟠 Alto', funcionario:'🏛️ Funcionario'}[etiquetaTelVal] || etiquetaTelVal) + '</span>' : ''}</div>
+        <div class="name">${l['Nombre'] || 'Sin nombre'}${esImpresentable ? ' <span class="impresentable-badge">🚫 Impresentable</span>' : ''}${esPeligroso ? ' <span class="peligro-badge">⚠️ Peligroso</span>' : ''}${etiquetaTelVal ? ' <span class="etiqueta-tel-badge badge-' + etiquetaTelVal + '">' + ({bajo:'🟢 Bajo', medio:'🟡 Medio', alto:'🟠 Alto', funcionario:'🏛️ Funcionario'}[etiquetaTelVal] || etiquetaTelVal) + '</span>' : ''}${visitaTelVal ? ' <span class="visita-tel-badge badge-' + visitaTelVal + '">' + ({tarde:'⏰ Llegó tarde', no_presento:'❌ No se presentó'}[visitaTelVal] || visitaTelVal) + '</span>' : ''}</div>
         <div class="meta">${l['Fecha'] ? formatDate(l['Fecha']) : '—'} · ${l['Teléfono'] || '—'}${!esGenerico && l['Piso interés'] ? ' · ' + l['Piso interés'] : ''}${l['Email'] ? ' · ' + l['Email'] : ''}</div>
         ${visitaHtml}
         ${l['Disponibilidad visita'] ? `<div class="meta">🗨️ Dijo que podía: ${l['Disponibilidad visita']}</div>` : ''}
@@ -6528,12 +6712,19 @@
         </div>
         <div class="actions" style="margin-top:8px;">
           ${moveTarget === '1' ? `<button class="visita-realizada-btn ${realizada ? 'active-realizada' : ''}">${realizada ? '✓ Visita realizada' : 'Marcar visita realizada'}</button>` : ''}
+          ${moveTarget === '1' && l['Teléfono'] ? `
+          <select class="visita-tel-select" title="¿Qué pasó en la visita? (se recuerda aunque vuelva a entrar)">
+            <option value="" ${!visitaTelVal ? 'selected' : ''}>Visita: bien</option>
+            <option value="tarde" ${visitaTelVal==='tarde' ? 'selected' : ''}>⏰ Llegó tarde</option>
+            <option value="no_presento" ${visitaTelVal==='no_presento' ? 'selected' : ''}>❌ No se presentó</option>
+          </select>` : ''}
           <button class="move-btn">${moveTarget === '2' ? 'Pasar a Nivel 2 →' : '← Volver a Nivel 1'}</button>
           <button class="edit-lead-btn">✎ Editar</button>
           <button class="del-btn">Eliminar</button>
         </div>
         ${l['Teléfono'] ? `<button class="trayectoria-btn edit-reco-btn" style="width:auto;padding:6px 12px;margin-top:8px;font-size:11.5px;">🧭 Ver trayectoria</button>` : ''}
         ${l['Teléfono'] ? `<button type="button" class="peligro-toggle-btn ${esPeligroso ? 'is-peligroso' : ''}" title="${esPeligroso ? 'Quitar marca de peligroso' : 'Marcar como peligroso'}"><span class="peligro-toggle-icon">${esPeligroso ? '✓' : '⚠️'}</span><span class="peligro-toggle-text">${esPeligroso ? 'Quitar marca de peligroso' : 'Marcar como peligroso'}</span></button>` : ''}
+        ${l['Teléfono'] ? `<button type="button" class="impresentable-toggle-btn ${esImpresentable ? 'is-impresentable' : ''}" title="${esImpresentable ? 'Quitar marca de IMPRESENTABLE' : 'Marcar como IMPRESENTABLE'}"><span class="impresentable-toggle-icon">${esImpresentable ? '✓' : '🚫'}</span><span class="impresentable-toggle-text">${esImpresentable ? 'Quitar marca de IMPRESENTABLE' : 'Marcar como IMPRESENTABLE'}</span></button>` : ''}
       `;
       const trayBtnL = card.querySelector('.trayectoria-btn');
       if(trayBtnL){
@@ -6552,6 +6743,20 @@
           }
         });
       }
+      // NUEVO (26 dic 2026): botón IMPRESENTABLE -- marca/quita la marca
+      // permanente de teléfono (ver módulo ImpresentableTel más arriba).
+      const impresentableBtnL = card.querySelector('.impresentable-toggle-btn');
+      if(impresentableBtnL){
+        impresentableBtnL.addEventListener('click', async ()=>{
+          if(esImpresentable){
+            if(!confirm('¿Quitar la marca de IMPRESENTABLE de este teléfono?')) return;
+            await window.ImpresentableTel.quitar(l['Teléfono']);
+          } else {
+            if(!confirm('¿Marcar este teléfono como IMPRESENTABLE? La tarjeta cambiará de color siempre que vuelva a aparecer.')) return;
+            await window.ImpresentableTel.marcar(l['Teléfono']);
+          }
+        });
+      }
       // NUEVO (23 dic 2026): selector de etiqueta de teléfono (Bajo/Medio/
       // Alto/Funcionario) -- al cambiar, guarda o quita la etiqueta y
       // repinta todas las tarjetas de ese mismo teléfono (evento
@@ -6565,6 +6770,21 @@
             await window.EtiquetaTel.etiquetar(l['Teléfono'], nuevaEtiqueta, '');
           } else {
             await window.EtiquetaTel.quitar(l['Teléfono']);
+          }
+        });
+      }
+      // NUEVO (26 dic 2026): selector de resultado de la visita (Llegó
+      // tarde / No se presentó) -- al cambiar, guarda o quita el resultado
+      // ligado al teléfono (ver módulo VisitaTel más arriba).
+      const visitaSelectL = card.querySelector('.visita-tel-select');
+      if(visitaSelectL){
+        visitaSelectL.addEventListener('click', (e)=> e.stopPropagation());
+        visitaSelectL.addEventListener('change', async (e)=>{
+          const nuevoResultado = e.target.value;
+          if(nuevoResultado){
+            await window.VisitaTel.marcar(l['Teléfono'], nuevoResultado);
+          } else {
+            await window.VisitaTel.quitar(l['Teléfono']);
           }
         });
       }
@@ -6596,7 +6816,7 @@
             realizada = !!nuevo;
             l['Visita realizada'] = nuevo;
             updateCachedLead(l['Fecha'], l['Teléfono'], { 'Visita realizada': nuevo });
-            card.className = 'lead-card' + (sema ? ' semaforo-' + sema : '') + (selectMode ? ' selecting' : '') + (realizada ? ' visita-hecha colapsada' : '') + (esPeligroso ? ' peligroso' : '') + (etiquetaTelVal ? ' etiqueta-' + etiquetaTelVal : '');
+            card.className = 'lead-card' + (sema ? ' semaforo-' + sema : '') + (selectMode ? ' selecting' : '') + (realizada ? ' visita-hecha colapsada' : '') + (esPeligroso ? ' peligroso' : '') + (etiquetaTelVal ? ' etiqueta-' + etiquetaTelVal : '') + (esImpresentable ? ' impresentable' : '');
             btn.textContent = realizada ? '✓ Visita realizada' : 'Marcar visita realizada';
             btn.classList.toggle('active-realizada', realizada);
           } catch(err){ alert('No se pudo guardar. Revisa tu conexión.'); }
@@ -6614,7 +6834,7 @@
           sema = nuevo;
           l['Semáforo'] = nuevo;
           updateCachedLead(l['Fecha'], l['Teléfono'], { 'Semáforo': nuevo });
-          card.className = 'lead-card' + (sema ? ' semaforo-' + sema : '') + (selectMode ? ' selecting' : '') + (realizada ? ' visita-hecha colapsada' : '') + (esPeligroso ? ' peligroso' : '') + (etiquetaTelVal ? ' etiqueta-' + etiquetaTelVal : '');
+          card.className = 'lead-card' + (sema ? ' semaforo-' + sema : '') + (selectMode ? ' selecting' : '') + (realizada ? ' visita-hecha colapsada' : '') + (esPeligroso ? ' peligroso' : '') + (etiquetaTelVal ? ' etiqueta-' + etiquetaTelVal : '') + (esImpresentable ? ' impresentable' : '');
           card.querySelector('.sema-verde').classList.toggle('active-verde', sema === 'verde');
           card.querySelector('.sema-rojo').classList.toggle('active-rojo', sema === 'rojo');
         } catch(err){ alert('No se pudo guardar. Revisa tu conexión.'); }
@@ -6630,7 +6850,7 @@
           sema = nuevo;
           l['Semáforo'] = nuevo;
           updateCachedLead(l['Fecha'], l['Teléfono'], { 'Semáforo': nuevo });
-          card.className = 'lead-card' + (sema ? ' semaforo-' + sema : '') + (selectMode ? ' selecting' : '') + (realizada ? ' visita-hecha colapsada' : '') + (esPeligroso ? ' peligroso' : '') + (etiquetaTelVal ? ' etiqueta-' + etiquetaTelVal : '');
+          card.className = 'lead-card' + (sema ? ' semaforo-' + sema : '') + (selectMode ? ' selecting' : '') + (realizada ? ' visita-hecha colapsada' : '') + (esPeligroso ? ' peligroso' : '') + (etiquetaTelVal ? ' etiqueta-' + etiquetaTelVal : '') + (esImpresentable ? ' impresentable' : '');
           card.querySelector('.sema-verde').classList.toggle('active-verde', sema === 'verde');
           card.querySelector('.sema-rojo').classList.toggle('active-rojo', sema === 'rojo');
         } catch(err){ alert('No se pudo guardar. Revisa tu conexión.'); }
