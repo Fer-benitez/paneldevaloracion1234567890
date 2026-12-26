@@ -1148,6 +1148,12 @@
   .vcal-tray-sema{display:inline-block;font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:999px;margin-left:8px;vertical-align:middle;}
   .vcal-tray-sema-verde{background:#e5f3ec;color:var(--green);}
   .vcal-tray-sema-rojo{background:#fbe7e7;color:var(--red);}
+  /* NUEVO (26 dic 2026): resultado de la visita (Llegó tarde / No se
+     presentó) en la Trayectoria -- pedido de Fer: que salte este detalle
+     aquí también, no solo en la tarjeta de L leads. */
+  .vcal-tray-visita{display:inline-block;font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:999px;margin-left:8px;vertical-align:middle;color:#fff;}
+  .vcal-tray-visita-tarde{background:#b5651d;}
+  .vcal-tray-visita-no_presento{background:#a83232;}
   .vcal-visita-hora.origen-super{background:#8a3fc9;}
   .vcal-visita-hora.sin-hora{background:var(--muted,#8a8a8a);}
   .trayectoria-btn{margin-top:4px;margin-bottom:8px;}
@@ -3618,6 +3624,12 @@
         const nuevoMapa = {};
         if(json && json.success && Array.isArray(json.data)){
           json.data.forEach(row => {
+            // NUEVO (26 dic 2026): protección -- si el backend todavía no
+            // tiene esta acción y responde con otra cosa (p.ej. los leads
+            // completos), esas filas traen muchas más claves que una fila
+            // real de esta hoja (Teléfono/Resultado/Fecha). Se descartan
+            // para no "marcar" gente por error.
+            if(!row || typeof row !== 'object' || Object.keys(row).length > 3) return;
             const tel = normalizar(row['Teléfono']);
             const resultado = String(row['Resultado'] || '').trim().toLowerCase();
             if(tel && RESULTADOS_VALIDOS.indexOf(resultado) !== -1){
@@ -3679,6 +3691,9 @@
         const nuevoMapa = {};
         if(json && json.success && Array.isArray(json.data)){
           json.data.forEach(row => {
+            // NUEVO (26 dic 2026): misma protección que en VisitaTel -- una
+            // fila real de esta hoja solo trae Teléfono y Fecha (2 claves).
+            if(!row || typeof row !== 'object' || Object.keys(row).length > 2) return;
             const tel = normalizar(row['Teléfono']);
             if(tel) nuevoMapa[tel] = true;
           });
@@ -11360,7 +11375,12 @@
         // visita fue rechazada o puesta en verde, igual que ya se ve el aviso
         // de teléfono peligroso. "semaforoFecha" (23 dic 2026, mismo día):
         // cuándo se puso esa marca, para saber "cuándo fue que se presentó".
-        semaforo: l['Semáforo'] || '', semaforoFecha: l['SemáforoFecha'] || ''
+        semaforo: l['Semáforo'] || '', semaforoFecha: l['SemáforoFecha'] || '',
+        // NUEVO (26 dic 2026): resultado de la visita (Llegó tarde / No se
+        // presentó), pedido de Fer para que salte también en la Trayectoria.
+        // Es una marca por TELÉFONO (no por lead concreto), así que sale
+        // igual en todos los eventos de L de este mismo número.
+        visitaResultado: (window.VisitaTel && window.VisitaTel.obtener(l['Teléfono']) || {}).resultado || ''
       });
     });
 
@@ -11447,6 +11467,10 @@
     trayectoriaBodyEl.innerHTML = '<p style="font-size:13.5px;color:var(--muted,#8a8a8a);">Buscando en L, Leads Idealista, el Panel de documentos e Informes...</p>';
     trayectoriaOverlay.classList.add('show');
 
+    // NUEVO (26 dic 2026): se asegura cargado el resultado de visita (Llegó
+    // tarde / No se presentó) antes de pintar los eventos de abajo.
+    if(window.VisitaTel) await window.VisitaTel.cargar();
+
     // NUEVO (22 dic 2026): aviso si este teléfono está marcado como peligroso.
     const peligroBanner = document.getElementById('trayectoriaPeligroBanner');
     if(peligroBanner){
@@ -11478,10 +11502,16 @@
       const semaforoBadge = (ev.origen === 'L' && (ev.semaforo === 'verde' || ev.semaforo === 'rojo'))
         ? `<span class="vcal-tray-sema vcal-tray-sema-${ev.semaforo}">${ev.semaforo === 'verde' ? '🟢 Habilitado' : '🔴 Descartado'}${ev.semaforoFecha ? ' · ' + escVenta(formatDate(ev.semaforoFecha)) : ''}</span>`
         : '';
+      // NUEVO (26 dic 2026): resultado de la visita (Llegó tarde / No se
+      // presentó), pedido de Fer: "el lead debe saltar con llegó tarde o
+      // no se presentó en Ver trayectoria", igual que el semáforo de arriba.
+      const visitaBadge = (ev.origen === 'L' && (ev.visitaResultado === 'tarde' || ev.visitaResultado === 'no_presento'))
+        ? `<span class="vcal-tray-visita vcal-tray-visita-${ev.visitaResultado}">${ev.visitaResultado === 'tarde' ? '⏰ Llegó tarde' : '❌ No se presentó'}</span>`
+        : '';
       return `
       <div class="vcal-visita-item ${origenClaseTrayectoria(ev)}" data-idx="${i}" style="${puedeIr ? '' : 'cursor:default;opacity:.75;'}">
         <span class="vcal-visita-hora ${origenClaseTrayectoria(ev)}">${escVenta(ev.fechaTexto)}</span>
-        <strong>${escVenta(ev.etiqueta)}</strong>${esUltimo ? ' <span style="color:var(--muted,#8a8a8a);font-size:11px;">· más reciente</span>' : ''}${semaforoBadge}
+        <strong>${escVenta(ev.etiqueta)}</strong>${esUltimo ? ' <span style="color:var(--muted,#8a8a8a);font-size:11px;">· más reciente</span>' : ''}${semaforoBadge}${visitaBadge}
         <div style="font-size:12.5px;color:var(--text,#444);margin-top:3px;">${escVenta(ev.piso || 'Sin piso indicado')}</div>
       </div>`;
     }).join('') + '</div>';
