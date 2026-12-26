@@ -6687,6 +6687,7 @@
       const esPShopper = /^(P\.?\s*Shopper|PERSONAL\s+SHOPPER)/i.test(pisoPS);
       const GRUPOS_PS = [
         ['inmueble','🧭 Qué necesita',['Servicio','Operación','Presupuesto','Zonas','Para cuándo']],
+        ['calc','🧮 Alquiler ideal (calculadora)',['Alquiler deseado','Ingresos totales','Ratio alquiler/ingresos','Inquilino 1','Inquilino 2']],
         ['msg','💬 Su mensaje',['Mensaje']]
       ];
       const psTipo = /asesor/i.test(pisoPS) ? 'Asesoría' : /servicio|personal shopper$/i.test(pisoPS.replace(/^P\.?\s*Shopper\s*·?\s*/i,'')) ? 'Servicio completo' : '';
