@@ -1154,6 +1154,7 @@
   .vcal-tray-visita{display:inline-block;font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:999px;margin-left:8px;vertical-align:middle;color:#fff;}
   .vcal-tray-visita-tarde{background:#b5651d;}
   .vcal-tray-visita-no_presento{background:#a83232;}
+  .vcal-tray-visita-bien{background:#2e8b57;}
   .vcal-visita-hora.origen-super{background:#8a3fc9;}
   .vcal-visita-hora.sin-hora{background:var(--muted,#8a8a8a);}
   .trayectoria-btn{margin-top:4px;margin-bottom:8px;}
@@ -10321,11 +10322,12 @@
       }
     }
 
-    function abrirDiaPopup(fecha, visitas){
+    async function abrirDiaPopup(fecha, visitas){
       const overlay = document.getElementById(cfg.overlayId);
       const title = document.getElementById(cfg.titleId);
       const body = document.getElementById(cfg.bodyId);
       if(!overlay || !title || !body) return;
+      if(window.VisitaTel) await window.VisitaTel.cargar();
       title.textContent = fecha.toLocaleDateString('es-ES', { weekday:'long', day:'numeric', month:'long' });
       body.innerHTML = '';
       visitas.forEach(v=>{
@@ -10337,10 +10339,17 @@
         const item = document.createElement('div');
         item.className = 'vcal-visita-item' + claseOrigen + (v.realizada ? ' realizada' : '');
         const origenEtiqueta = esSuper ? '★ Super Contacto' : (esL ? '🟢 Leads WhatsApp (L)' : (esAlquiler ? '🔑 Alquiler · Idealista' : '€ Venta · Idealista'));
+        // Resultado de la visita (bien/llegó tarde/no se presentó) -- solo
+        // se conoce para leads L (va ligado al teléfono, no a la fila) y
+        // solo una vez marcada la visita como realizada.
+        const resultadoVisita = (esL && v.telefono && window.VisitaTel) ? ((window.VisitaTel.obtener(v.telefono) || {}).resultado || '') : '';
+        const visitaBadge = (esL && v.realizada)
+          ? `<span class="vcal-tray-visita vcal-tray-visita-${resultadoVisita || 'bien'}">${resultadoVisita === 'tarde' ? '⏰ Llegó tarde' : (resultadoVisita === 'no_presento' ? '❌ No se presentó' : '✅ Visita bien')}</span>`
+          : '';
         item.innerHTML = `
           <span class="vcal-visita-hora${claseOrigen}${hora ? '' : ' sin-hora'}">${hora ? escVenta(hora) : '—'}</span>
           <span class="vcal-visita-nombre">${escVenta(v.nombre)}</span>
-          <div class="vcal-visita-meta">${origenEtiqueta} · ${escVenta(v.propiedad)}${v.telefono ? ' · ' + escVenta(v.telefono) : ''}${v.realizada ? ' · ✓ Realizada' : ''}</div>
+          <div class="vcal-visita-meta">${origenEtiqueta} · ${escVenta(v.propiedad)}${v.telefono ? ' · ' + escVenta(v.telefono) : ''}${v.realizada ? ' · ✓ Realizada' : ''}${visitaBadge}</div>
         `;
         item.addEventListener('click', ()=>{
           overlay.style.display = 'none';
