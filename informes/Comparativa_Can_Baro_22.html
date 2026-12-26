@@ -138,16 +138,11 @@
   table.cmp td b.mid{color:var(--amber-ink);}
   table.cmp td b.bad{color:var(--red-ink);}
 
-  .lectura-intro{font-size:12.5px;color:var(--muted);margin-bottom:16px;line-height:1.6;}
-  .lg-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 2px 0 6px;vertical-align:middle;}
-  .chart-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
-  .chart-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px 20px;box-shadow:0 2px 8px rgba(31,68,96,0.05);}
-  .chart-title{font-family:'Montserrat',sans-serif;font-size:13px;font-weight:800;color:var(--navy-darker);margin-bottom:3px;}
-  .chart-sub{font-size:11px;color:var(--muted);margin-bottom:12px;line-height:1.4;}
+  .chart-single{display:flex;justify-content:center;}
+  .chart-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:20px 24px;box-shadow:0 2px 8px rgba(31,68,96,0.05);width:100%;max-width:760px;}
+  .chart-title{font-family:'Montserrat',sans-serif;font-size:14px;font-weight:800;color:var(--navy-darker);margin-bottom:3px;text-align:center;}
+  .chart-sub{font-size:11.5px;color:var(--muted);margin-bottom:14px;line-height:1.5;text-align:center;}
   .chart-card svg{display:block;}
-  @media (max-width:720px){
-    .chart-grid{grid-template-columns:1fr;}
-  }
 
   footer{margin:34px 0 0;}
   .foot-band{background:var(--navy-darker);color:#cfe0ee;padding:16px 26px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;font-size:12px;}
@@ -223,28 +218,12 @@
       </table>
     </div>
 
-    <h2 class="section">📊 Gráficos comparativos</h2>
-    <p class="lectura-intro">Cargando…</p>
-    <div class="chart-grid">
+    <h2 class="section">📊 Puntuación global</h2>
+    <div class="chart-single">
       <div class="chart-card">
-        <div class="chart-title">Esfuerzo (renta / ingresos)</div>
-        <div class="chart-sub">Menor barra = mejor · zona sombreada = umbral del sector (30–35&nbsp;%)</div>
-        <svg viewBox="0 0 420 52" width="100%" style="max-width:420px"></svg>
-      </div>
-      <div class="chart-card">
-        <div class="chart-title">Antigüedad laboral (titular 1)</div>
-        <div class="chart-sub">Mayor barra = contrato más asentado</div>
-        <svg viewBox="0 0 420 52" width="100%" style="max-width:420px"></svg>
-      </div>
-      <div class="chart-card">
-        <div class="chart-title">Coherencia ficha ↔ documentos</div>
-        <div class="chart-sub">Más segmentos rellenos = mejor encaje entre lo declarado y lo documentado</div>
-        <svg viewBox="0 0 420 52" width="100%" style="max-width:420px"></svg>
-      </div>
-      <div class="chart-card">
-        <div class="chart-title">Puntos de atención por gravedad</div>
-        <div class="chart-sub">Cada candidatura suma un número distinto de puntos; lo que cambia es su gravedad</div>
-        <svg viewBox="0 0 420 52" width="100%" style="max-width:420px"></svg>
+        <div class="chart-title">Quién suma más puntos</div>
+        <div class="chart-sub">Un único número por candidatura (esfuerzo + garantías + coherencia + antigüedad + puntos de atención) · 🟨 Favorito · 🟩 Aceptado · 🟦 resto</div>
+        <svg viewBox="0 0 680 52" width="100%" style="max-width:680px"></svg>
       </div>
     </div>
 
@@ -734,13 +713,8 @@
     }
   }
 
-  var LABEL_X = 0, BAR_X = 108;
-
   function svgOpen(w, h, label){
-    return '<svg viewBox="0 0 ' + w + ' ' + h + '" width="100%" style="max-width:' + w + 'px" role="img" aria-label="' + esc(label) + '">';
-  }
-  function rowLabel(name){
-    return '<text x="' + LABEL_X + '" y="{y}" font-size="11.5" font-weight="600" fill="#1f2d3a" font-family=\'Inter,sans-serif\'>' + esc(name) + '</text>';
+    return '<svg viewBox="0 0 ' + w + ' ' + h + '" width="100%" style="max-width:' + w + 'px;display:block;margin:0 auto;" role="img" aria-label="' + esc(label) + '">';
   }
   function shortName(cand){
     if(typeof cand === 'string'){
@@ -752,150 +726,35 @@
     return parts2.length > 1 ? (parts2[0] + ' ' + parts2[1]) : parts2[0];
   }
 
-  function chartEsfuerzo(list){
-    var W = 420, BAR_MAX = 230, SCALE_MAX = 35;
-    var rowH = 30, gap = 14, top = 8;
+  // Un único gráfico, en vez de los cuatro de antes: la barra ya es el
+  // mismo "Puntos" que se ve en las tarjetas y en la tabla (combina
+  // esfuerzo, garantías, coherencia, antigüedad y puntos de atención), así
+  // que de un vistazo se ve quién va mejor sin tener que leer cuatro
+  // paneles distintos. El color de la barra es el mismo código que ya usan
+  // las tarjetas: dorado = Favorito, verde = Aceptado, azul = el resto.
+  function chartPuntos(list){
+    var W = 680, BAR_X = 180, BAR_MAX = 360, rowH = 32, gap = 12, top = 8;
     var totalH = top + list.length * (rowH + gap);
-    var maxVal = SCALE_MAX;
-    for(var j=0;j<list.length;j++) maxVal = Math.max(maxVal, Number(list[j].esfuerzo_alto)||0);
-    var scaleMax = maxVal > SCALE_MAX ? Math.ceil(maxVal/5)*5 : SCALE_MAX;
-    var zx0 = BAR_X + (30/scaleMax) * BAR_MAX;
-    var zx1 = BAR_X + (35/scaleMax) * BAR_MAX;
-    var svg = svgOpen(W, totalH, 'Comparativa de esfuerzo renta sobre ingresos');
-    svg += '<rect x="' + zx0.toFixed(1) + '" y="0" width="' + (zx1-zx0).toFixed(1) + '" height="' + totalH + '" fill="#fbeee0" opacity="0.6"/>';
-    svg += '<line x1="' + zx0.toFixed(1) + '" y1="0" x2="' + zx0.toFixed(1) + '" y2="' + totalH + '" stroke="#d99a1b" stroke-width="1" stroke-opacity="0.55"/>';
-    var y = top;
-    for(var i=0;i<list.length;i++){
-      var c = list[i], color = COLORS[i % COLORS.length];
-      var val = Number(c.esfuerzo_alto) || 0;
-      var bw = (val/scaleMax) * BAR_MAX;
-      svg += rowLabel(shortName(c)).replace('{y}', (y+rowH/2+4).toFixed(1));
-      svg += '<rect x="' + BAR_X + '" y="' + (y+4) + '" width="' + bw.toFixed(1) + '" height="' + (rowH-8) + '" rx="4" fill="' + color + '"/>';
-      svg += '<text x="' + (BAR_X+bw+8).toFixed(1) + '" y="' + (y+rowH/2+4).toFixed(1) + '" font-size="11.5" font-weight="700" fill="#1f2d3a" font-family=\'Inter,sans-serif\'>' + esc(c.esfuerzo_display) + '</text>';
-      y += rowH + gap;
-    }
-    svg += '<text x="' + zx0.toFixed(1) + '" y="' + (totalH-1) + '" font-size="9.5" fill="#b5730f" font-family=\'Inter,sans-serif\' text-anchor="middle">umbral 30–35%</text>';
-    svg += '</svg>';
-    return svg;
-  }
-
-  function chartAntiguedad(list){
-    var W = 420, BAR_MAX = 230, SCALE_MAX = 12;
-    var rowH = 30, gap = 14, top = 8;
-    var maxMeses = 0;
-    for(var i=0;i<list.length;i++) maxMeses = Math.max(maxMeses, Number(list[i].antiguedad_meses)||0);
-    var scaleMax = Math.max(SCALE_MAX, Math.ceil((maxMeses/12)) );
-    var totalH = top + list.length * (rowH + gap);
-    var svg = svgOpen(W, totalH, 'Comparativa de antigüedad laboral del primer firmante');
-    var y = top;
-    for(var i=0;i<list.length;i++){
-      var c = list[i], color = COLORS[i % COLORS.length];
-      var meses = Number(c.antiguedad_meses) || 0;
-      var years = meses/12;
-      var bw = Math.max((years/scaleMax) * BAR_MAX, 5);
-      svg += rowLabel(shortName(c)).replace('{y}', (y+rowH/2+4).toFixed(1));
-      svg += '<rect x="' + BAR_X + '" y="' + (y+4) + '" width="' + bw.toFixed(1) + '" height="' + (rowH-8) + '" rx="4" fill="' + color + '"/>';
-      svg += '<text x="' + (BAR_X+bw+8).toFixed(1) + '" y="' + (y+rowH/2+4).toFixed(1) + '" font-size="11.5" font-weight="700" fill="#1f2d3a" font-family=\'Inter,sans-serif\'>' + esc(antiguedadShort(c.antiguedad_meses)) + '</text>';
-      y += rowH + gap;
-    }
-    svg += '</svg>';
-    return svg;
-  }
-
-  function chartCoherencia(list){
-    var W = 420, rowH = 30, gap = 14, top = 8;
-    var segW = 34, segH = 14, segGap = 5;
-    var LEVELS = {'Baja':1, 'Media':2, 'Alta':3};
-    var totalH = top + list.length * (rowH + gap);
-    var svg = svgOpen(W, totalH, 'Comparativa de coherencia entre ficha y documentos');
-    var y = top;
-    for(var i=0;i<list.length;i++){
-      var c = list[i], color = COLORS[i % COLORS.length];
-      var filled = LEVELS[c.coherencia_nivel] || 1;
-      svg += rowLabel(shortName(c)).replace('{y}', (y+rowH/2+4).toFixed(1));
-      for(var s=0;s<3;s++){
-        var sx = BAR_X + s*(segW+segGap);
-        var fill = s < filled ? color : '#e1e0d9';
-        svg += '<rect x="' + sx + '" y="' + (y+(rowH-segH)/2).toFixed(1) + '" width="' + segW + '" height="' + segH + '" rx="3" fill="' + fill + '"/>';
-      }
-      var lx = BAR_X + 3*(segW+segGap) + 6;
-      svg += '<text x="' + lx + '" y="' + (y+rowH/2+4).toFixed(1) + '" font-size="11.5" font-weight="700" fill="#1f2d3a" font-family=\'Inter,sans-serif\'>' + esc(c.coherencia_nivel) + '</text>';
-      y += rowH + gap;
-    }
-    svg += '</svg>';
-    return svg;
-  }
-
-  function chartObjeciones(list){
-    var W = 420, rowH = 30, gap = 14, top = 8;
-    var C_ALTA = '#c23838', C_MEDIA = '#d99a1b', C_BAJA = '#c3c2b7';
-    var T_ALTA = '#ffffff', T_MEDIA = '#4a2f04', T_BAJA = '#33322f';
-    var totalH = top + list.length * (rowH + gap) + 24;
-    var maxTotal = 1;
-    for(var i=0;i<list.length;i++){
-      var c = list[i];
-      var t = (Number(c.flags_alta)||0)+(Number(c.flags_media)||0)+(Number(c.flags_baja)||0);
-      maxTotal = Math.max(maxTotal, t);
-    }
-    var BAR_MAX = 190;
-    var svg = svgOpen(W, totalH, 'Comparativa de puntos de atención por gravedad');
+    var svg = svgOpen(W, totalH, 'Puntuación global de cada candidatura');
     var y = top;
     for(var i=0;i<list.length;i++){
       var c = list[i];
-      var unit = BAR_MAX / maxTotal;
-      svg += rowLabel(shortName(c)).replace('{y}', (y+rowH/2+4).toFixed(1));
-      var x = BAR_X;
-      var segs = [
-        [Number(c.flags_alta)||0, C_ALTA, T_ALTA],
-        [Number(c.flags_media)||0, C_MEDIA, T_MEDIA],
-        [Number(c.flags_baja)||0, C_BAJA, T_BAJA]
-      ];
-      for(var s=0;s<segs.length;s++){
-        var count = segs[s][0], color = segs[s][1], textfill = segs[s][2];
-        var w = count*unit - 2;
-        if(w > 0){
-          svg += '<rect x="' + x.toFixed(1) + '" y="' + (y+4) + '" width="' + w.toFixed(1) + '" height="' + (rowH-8) + '" rx="3" fill="' + color + '"/>';
-          if(w >= 16){
-            svg += '<text x="' + (x+w/2).toFixed(1) + '" y="' + (y+rowH/2+4).toFixed(1) + '" font-size="11" font-weight="700" fill="' + textfill + '" text-anchor="middle" font-family=\'Inter,sans-serif\'>' + count + '</text>';
-          }
-        }
-        x += count*unit;
-      }
+      var fill = c._top === 'aceptado' ? '#2e8b57' : (c._top === 'favorito' ? '#C9A227' : '#346B93');
+      var bw = Math.max((Number(c._puntos)||0)/100 * BAR_MAX, 4);
+      svg += '<text x="0" y="' + (y+rowH/2+4).toFixed(1) + '" font-size="12.5" font-weight="700" fill="#1f2d3a" font-family=\'Inter,sans-serif\'>' + esc(shortName(c)) + '</text>';
+      svg += '<rect x="' + BAR_X + '" y="' + (y+4) + '" width="' + bw.toFixed(1) + '" height="' + (rowH-8) + '" rx="5" fill="' + fill + '"/>';
+      svg += '<text x="' + (BAR_X+bw+10).toFixed(1) + '" y="' + (y+rowH/2+4).toFixed(1) + '" font-size="13" font-weight="800" fill="#1f2d3a" font-family=\'Inter,sans-serif\'>' + c._puntos + '</text>';
       y += rowH + gap;
     }
-    var ly = y - gap + 12;
-    var items = [['Alta',C_ALTA],['Media',C_MEDIA],['Baja',C_BAJA]];
-    var xx = BAR_X;
-    svg += '<g font-family="Inter,sans-serif" font-size="10" fill="#52514e">';
-    for(var k=0;k<items.length;k++){
-      svg += '<rect x="' + xx + '" y="' + ly + '" width="10" height="10" rx="2" fill="' + items[k][1] + '"/>';
-      svg += '<text x="' + (xx+14) + '" y="' + (ly+9) + '">' + items[k][0] + '</text>';
-      xx += 62;
-    }
-    svg += '</g></svg>';
+    svg += '</svg>';
     return svg;
   }
 
   function renderCharts(list){
-    var cards = document.querySelectorAll('.chart-card');
-    if(cards.length < 4) return;
-    var svgs = [chartEsfuerzo(list), chartAntiguedad(list), chartCoherencia(list), chartObjeciones(list)];
-    for(var i=0;i<4;i++){
-      var old = cards[i].querySelector('svg');
-      if(old) old.outerHTML = svgs[i];
-    }
-  }
-
-  function renderLegend(list){
-    var intro = document.querySelector('.lectura-intro');
-    if(!intro) return;
-    var html = (list.length === 1 ? 'El único criterio de la comparativa, en un vistazo (se irá ampliando a medida que lleguen más candidaturas a Can Baró 22): ' : 'Los cuatro criterios de la comparativa, en un vistazo. Cada candidatura mantiene su color en los cuatro gráficos: ');
-    for(var i=0;i<list.length;i++){
-      html += '<span class="lg-dot" style="background:' + COLORS[i % COLORS.length] + '"></span> ' + esc(shortName(list[i]));
-      if(i < list.length-1) html += ' · ';
-    }
-    html += '.';
-    intro.innerHTML = html;
+    var card = document.querySelector('.chart-card');
+    if(!card) return;
+    var old = card.querySelector('svg');
+    if(old) old.outerHTML = chartPuntos(list);
   }
 
   function renderAll(list){
@@ -904,7 +763,6 @@
     renderCards(displayList);
     renderTable(displayList);
     renderCharts(displayList);
-    renderLegend(displayList);
     var badge = document.querySelector('.addr-badge');
     if(badge) badge.textContent = list.length + (list.length === 1 ? ' candidatura' : ' candidaturas');
     var top = null;
