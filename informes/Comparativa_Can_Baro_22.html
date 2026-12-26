@@ -14,6 +14,7 @@
     --green:#2e8b57; --green-wash:#e5f3ec; --green-ink:#1d5c3c;
     --red:#d64545; --red-wash:#fbeaea; --red-ink:#8c2b2b;
     --amber:#d99a1b; --amber-wash:#fbeee0; --amber-ink:#b5730f;
+    --gold:#C9A227; --gold-dark:#8a6d17; --gold-wash:#fbf3dc;
     --navy-wash:#eaf1f6;
     --ease:cubic-bezier(.22,.68,0,1);
   }
@@ -35,45 +36,101 @@
   main{padding:26px 24px 10px;}
   h2.section{font-family:'Montserrat',sans-serif;font-size:16px;font-weight:800;color:var(--navy-darker);margin:30px 0 14px;letter-spacing:-.01em;}
   h2.section:first-child{margin-top:0;}
-  .intro{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px 20px;font-size:13.5px;line-height:1.65;color:var(--text);box-shadow:0 2px 8px rgba(31,68,96,0.05);}
+  .intro{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px 20px;font-size:13px;line-height:1.6;color:var(--text);box-shadow:0 2px 8px rgba(31,68,96,0.05);}
   .intro b{color:var(--navy-darker);}
+  .score-legend{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px;}
+  .score-legend span{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:var(--navy-dark);background:var(--navy-wash);padding:5px 10px;border-radius:999px;white-space:nowrap;}
+  .score-legend span b{color:var(--navy-darker);}
 
-  .cand-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
-  .cand-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px 18px;box-shadow:0 2px 8px rgba(31,68,96,0.05);display:flex;flex-direction:column;gap:12px;}
-  .cand-top{display:flex;align-items:center;gap:13px;}
-  .cand-photo{width:64px;height:64px;border-radius:50%;overflow:hidden;border:3px solid var(--navy);background:var(--navy-wash);display:flex;align-items:center;justify-content:center;flex:none;}
+  /* ---- Tarjetas de candidaturas ---- */
+  .cand-grid{display:flex;flex-direction:column;gap:18px;}
+  .fav-slot{display:flex;justify-content:center;}
+  .fav-slot .cand-card{width:100%;max-width:560px;}
+  .cand-row{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
+  .cand-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px 18px;box-shadow:0 2px 8px rgba(31,68,96,0.05);display:flex;flex-direction:column;gap:11px;position:relative;}
+  .cand-top{display:flex;align-items:center;gap:12px;}
+  .cand-top-mid{flex:1;min-width:0;}
+  .cand-photo{width:52px;height:52px;border-radius:50%;overflow:hidden;border:3px solid var(--navy);background:var(--navy-wash);display:flex;align-items:center;justify-content:center;flex:none;}
   .cand-photo img{width:100%;height:100%;object-fit:cover;display:block;}
   .cand-photo.empty{border:2px dashed var(--border);background:var(--bg);}
-  .cand-photo.empty svg{width:26px;height:26px;color:var(--muted);opacity:.55;}
-  .cand-name{font-family:'Montserrat',sans-serif;font-size:15px;font-weight:800;color:var(--navy-darker);line-height:1.25;}
+  .cand-photo.empty svg{width:22px;height:22px;color:var(--muted);opacity:.55;}
+  .cand-name{font-family:'Montserrat',sans-serif;font-size:14.5px;font-weight:800;color:var(--navy-darker);line-height:1.25;}
   .cand-role{font-size:11px;color:var(--muted);margin-top:2px;}
-  .occ-row{display:flex;align-items:center;gap:8px;background:var(--navy-wash);border-radius:9px;padding:8px 11px;}
-  .occ-row .icons{display:flex;color:var(--navy);gap:-2px;}
-  .occ-row .icons svg{margin-right:-4px;}
-  .occ-row .occ-text{font-size:11.5px;color:var(--navy-dark);font-weight:600;}
-  .cand-stats{display:flex;flex-direction:column;gap:7px;}
-  .stat-row{display:flex;justify-content:space-between;gap:10px;font-size:12px;padding:7px 0;border-bottom:1px dashed var(--border);}
-  .stat-row:last-child{border-bottom:none;}
-  .stat-row .k{color:var(--muted);}
-  .stat-row .v{font-weight:700;color:var(--text);text-align:right;}
-  .stat-row .v.good{color:var(--green-ink);}
-  .stat-row .v.mid{color:var(--amber-ink);}
-  .stat-row .v.bad{color:var(--red-ink);}
+
+  .score-ring{position:relative;width:54px;height:54px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;background:conic-gradient(var(--navy) calc(var(--p,0)*1%), #e4eaf0 0);}
+  .score-ring::after{content:'';position:absolute;inset:5px;border-radius:50%;background:#fff;}
+  .score-ring-inner{display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;z-index:1;line-height:1;}
+  .score-ring-inner b{font-family:'Montserrat',sans-serif;font-size:14px;font-weight:800;color:var(--navy-darker);}
+  .score-ring-inner span{font-size:7.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.03em;}
+  .score-ring.score-ring-top{width:68px;height:68px;}
+  .score-ring.score-ring-top .score-ring-inner b{font-size:17px;}
+
+  .fav-card{border:2px solid var(--gold);box-shadow:0 8px 26px rgba(138,109,23,.2);background:linear-gradient(180deg,var(--gold-wash) 0%, #fff 70px);margin-top:10px;}
+  .fav-card .score-ring{background:conic-gradient(var(--gold) calc(var(--p,0)*1%), #f0e2bb 0);}
+  .fav-ribbon{position:absolute;top:-12px;left:16px;background:linear-gradient(135deg,var(--gold) 0%,var(--gold-dark) 100%);color:#fff;font-family:'Montserrat',sans-serif;font-weight:800;font-size:11px;padding:6px 14px;border-radius:999px;box-shadow:0 3px 10px rgba(138,109,23,.35);}
+
+  .acc-card{border:2px solid var(--green);box-shadow:0 8px 26px rgba(46,139,87,.2);background:linear-gradient(180deg,var(--green-wash) 0%, #fff 70px);margin-top:10px;}
+  .acc-card .score-ring{background:conic-gradient(var(--green) calc(var(--p,0)*1%), #d7ecdf 0);}
+  .acc-ribbon{position:absolute;top:-12px;left:16px;background:linear-gradient(135deg,var(--green) 0%,#1d5c3c 100%);color:#fff;font-family:'Montserrat',sans-serif;font-weight:800;font-size:11px;padding:6px 14px;border-radius:999px;box-shadow:0 3px 10px rgba(29,92,60,.35);}
+
+  .ichip-row{display:flex;flex-wrap:wrap;gap:6px;}
+  .ichip{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;padding:6px 9px;border-radius:9px;background:var(--bg);color:var(--text);white-space:nowrap;}
+  .ichip.good{background:var(--green-wash);color:var(--green-ink);}
+  .ichip.mid{background:var(--amber-wash);color:var(--amber-ink);}
+  .ichip.bad{background:var(--red-wash);color:var(--red-ink);}
+
   .verdict-pill{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:800;padding:6px 12px;border-radius:999px;text-transform:uppercase;letter-spacing:.02em;align-self:flex-start;}
   .verdict-pill.verde{background:var(--green-wash);color:var(--green-ink);}
   .verdict-pill.ambar{background:var(--amber-wash);color:var(--amber-ink);}
   .verdict-pill.rojo{background:var(--red-wash);color:var(--red-ink);}
-  .flags-mini{display:flex;gap:6px;flex-wrap:wrap;}
-  .flag-chip{font-size:10px;font-weight:700;padding:3px 8px;border-radius:999px;}
-  .flag-chip.alta{background:var(--red-wash);color:var(--red-ink);}
-  .flag-chip.media{background:var(--amber-wash);color:var(--amber-ink);}
-  .flag-chip.baja{background:#eef1f4;color:var(--muted);}
+
+  .flags-mini-ic{display:flex;gap:12px;font-size:12px;font-weight:700;color:var(--muted);}
+  .flags-mini-ic span{display:inline-flex;align-items:center;gap:3px;}
+
   .cand-link{margin-top:auto;display:block;text-align:center;background:var(--navy);color:#fff;text-decoration:none;font-weight:700;font-size:12.5px;padding:10px 12px;border-radius:9px;transition:background .15s var(--ease);}
   .cand-link:hover{background:var(--navy-dark);}
 
+  /* ---- Descartados: plegados, al final, con lo mínimo ---- */
+  .rechazados-wrap{display:flex;flex-direction:column;gap:8px;margin-top:4px;}
+  .rechazados-label{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:4px 2px 0;}
+  .cand-card.collapsed{flex-direction:row;align-items:center;gap:12px;padding:9px 16px;opacity:.68;filter:grayscale(.35);flex-wrap:wrap;}
+  .cand-card.collapsed:hover{opacity:.95;filter:grayscale(.1);}
+  .cand-card.collapsed .cand-photo{width:34px;height:34px;}
+  .collapsed-name{font-weight:700;font-size:12.5px;color:var(--navy-darker);flex:1;min-width:120px;}
+  .cand-card.collapsed .score-ring{width:34px;height:34px;}
+  .cand-card.collapsed .score-ring-inner b{font-size:10.5px;}
+  .cand-card.collapsed .score-ring-inner span{display:none;}
+  .collapsed-badge{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.03em;padding:4px 10px;border-radius:999px;background:var(--red-wash);color:var(--red-ink);white-space:nowrap;}
+  .cand-card.collapsed .cand-admin-row{flex:none;width:auto;margin-top:0;}
+  .cand-card.collapsed .cand-admin-btn{min-width:0;width:auto;padding:7px 10px;}
+
+  .cand-admin-row{display:flex;gap:8px;margin-top:2px;flex-wrap:wrap;}
+  .cand-admin-btn{flex:1;min-width:100px;border:1px solid var(--border);background:var(--card);color:var(--text);font-family:'Inter',sans-serif;font-size:11.5px;font-weight:700;padding:8px 10px;border-radius:8px;cursor:pointer;transition:background .15s var(--ease),border-color .15s var(--ease);}
+  .cand-admin-btn:hover{background:var(--bg);}
+  .cand-admin-btn.btn-aceptar{border-color:var(--green);color:var(--green-ink);}
+  .cand-admin-btn.btn-aceptar:hover{background:var(--green-wash);}
+  .cand-admin-btn.btn-descartar{border-color:var(--red);color:var(--red-ink);}
+  .cand-admin-btn.btn-descartar:hover{background:var(--red-wash);}
+  .cand-admin-btn.btn-revertir{border-color:var(--muted);color:var(--muted);}
+  .cand-admin-btn.btn-revertir:hover{background:var(--bg);}
+
+  .admin-overlay{position:fixed;inset:0;background:rgba(22,50,74,0.55);display:flex;align-items:center;justify-content:center;z-index:200;opacity:0;pointer-events:none;transition:opacity .18s var(--ease);}
+  .admin-overlay.show{opacity:1;pointer-events:auto;}
+  .admin-card{background:#fff;border-radius:16px;padding:26px 24px;max-width:360px;width:calc(100% - 40px);box-shadow:0 12px 40px rgba(22,50,74,0.25);}
+  .admin-card h3{font-family:'Montserrat',sans-serif;font-size:16px;margin-bottom:8px;color:var(--navy-darker);}
+  .admin-card p{font-size:13px;color:var(--muted);line-height:1.5;margin-bottom:14px;}
+  .admin-pw-input{width:100%;border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-size:14px;font-family:'Inter',sans-serif;margin-bottom:6px;box-sizing:border-box;}
+  .admin-pw-error{color:var(--red-ink);font-size:12px;display:none;margin-bottom:10px;}
+  .admin-card-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:4px;}
+  .admin-btn-cancel{background:none;border:1px solid var(--border);color:var(--muted);font-family:'Inter',sans-serif;font-size:13px;font-weight:600;padding:9px 16px;border-radius:8px;cursor:pointer;}
+  .admin-btn-confirm{background:var(--navy);border:none;color:#fff;font-family:'Inter',sans-serif;font-size:13px;font-weight:700;padding:9px 18px;border-radius:8px;cursor:pointer;}
+  .admin-btn-confirm:hover{background:var(--navy-dark);}
+  .admin-btn-confirm.danger{background:var(--red);}
+  .admin-btn-confirm.danger:hover{background:var(--red-ink);}
+
   .cmp-table-wrap{overflow-x:auto;border-radius:12px;border:1px solid var(--border);box-shadow:0 2px 8px rgba(31,68,96,0.05);}
   table.cmp{width:100%;border-collapse:collapse;background:var(--card);font-size:12.5px;min-width:420px;}
-  table.cmp th, table.cmp td{padding:11px 14px;text-align:left;border-bottom:1px solid var(--border);}
+  table.cmp th, table.cmp td{padding:10px 14px;text-align:left;border-bottom:1px solid var(--border);}
   table.cmp thead th{background:var(--navy-wash);color:var(--navy-darker);font-family:'Montserrat',sans-serif;font-weight:800;font-size:11.5px;text-transform:uppercase;letter-spacing:.03em;}
   table.cmp tbody th{color:var(--muted);font-weight:600;white-space:nowrap;}
   table.cmp tbody tr:last-child td, table.cmp tbody tr:last-child th{border-bottom:none;}
@@ -88,9 +145,6 @@
   .chart-title{font-family:'Montserrat',sans-serif;font-size:13px;font-weight:800;color:var(--navy-darker);margin-bottom:3px;}
   .chart-sub{font-size:11px;color:var(--muted);margin-bottom:12px;line-height:1.4;}
   .chart-card svg{display:block;}
-  .lectura-note{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px 20px;margin-top:16px;box-shadow:0 2px 8px rgba(31,68,96,0.05);}
-  .lectura-note p{font-size:13px;line-height:1.65;color:var(--text);}
-  .lectura-note .disclaimer{font-size:11.5px;color:var(--muted);font-style:italic;border-top:1px dashed var(--border);padding-top:12px;margin-top:12px;}
   @media (max-width:720px){
     .chart-grid{grid-template-columns:1fr;}
   }
@@ -102,7 +156,8 @@
   .foot-note b{color:var(--text);}
 
   @media (max-width:900px){
-    .cand-grid{grid-template-columns:1fr;}
+    .cand-row{grid-template-columns:1fr;}
+    .fav-slot .cand-card{max-width:none;}
   }
   @media (max-width:640px){
     .logo-bar{padding:16px 18px;}
@@ -111,34 +166,6 @@
     .foot-band{padding:14px 18px;flex-direction:column;}
     .foot-note{padding:12px 18px 24px;}
   }
-  .cand-card{position:relative;}
-  .cand-estado-badge{position:absolute;top:14px;right:14px;font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.03em;padding:4px 10px;border-radius:999px;}
-  .cand-estado-badge.badge-aceptado{background:var(--green-wash);color:var(--green-ink);border:1px solid var(--green);}
-  .cand-estado-badge.badge-descartado{background:var(--red-wash);color:var(--red-ink);border:1px solid var(--red);}
-  .cand-card.estado-descartado{opacity:.55;filter:grayscale(.4);}
-  .cand-card.estado-aceptado{border:2px solid var(--green);box-shadow:0 0 0 3px rgba(46,139,87,.15);}
-  .cand-admin-row{display:flex;gap:8px;margin-top:2px;flex-wrap:wrap;}
-  .cand-admin-btn{flex:1;min-width:100px;border:1px solid var(--border);background:var(--card);color:var(--text);font-family:'Inter',sans-serif;font-size:11.5px;font-weight:700;padding:8px 10px;border-radius:8px;cursor:pointer;transition:background .15s var(--ease),border-color .15s var(--ease);}
-  .cand-admin-btn:hover{background:var(--bg);}
-  .cand-admin-btn.btn-aceptar{border-color:var(--green);color:var(--green-ink);}
-  .cand-admin-btn.btn-aceptar:hover{background:var(--green-wash);}
-  .cand-admin-btn.btn-descartar{border-color:var(--red);color:var(--red-ink);}
-  .cand-admin-btn.btn-descartar:hover{background:var(--red-wash);}
-  .cand-admin-btn.btn-revertir{border-color:var(--muted);color:var(--muted);}
-  .cand-admin-btn.btn-revertir:hover{background:var(--bg);}
-  .admin-overlay{position:fixed;inset:0;background:rgba(22,50,74,0.55);display:flex;align-items:center;justify-content:center;z-index:200;opacity:0;pointer-events:none;transition:opacity .18s var(--ease);}
-  .admin-overlay.show{opacity:1;pointer-events:auto;}
-  .admin-card{background:#fff;border-radius:16px;padding:26px 24px;max-width:360px;width:calc(100% - 40px);box-shadow:0 12px 40px rgba(22,50,74,0.25);}
-  .admin-card h3{font-family:'Montserrat',sans-serif;font-size:16px;margin-bottom:8px;color:var(--navy-darker);}
-  .admin-card p{font-size:13px;color:var(--muted);line-height:1.5;margin-bottom:14px;}
-  .admin-pw-input{width:100%;border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-size:14px;font-family:'Inter',sans-serif;margin-bottom:6px;box-sizing:border-box;}
-  .admin-pw-error{color:var(--red-ink);font-size:12px;display:none;margin-bottom:10px;}
-  .admin-card-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:4px;}
-  .admin-btn-cancel{background:none;border:1px solid var(--border);color:var(--muted);font-family:'Inter',sans-serif;font-size:13px;font-weight:600;padding:9px 16px;border-radius:8px;cursor:pointer;}
-  .admin-btn-confirm{background:var(--navy);border:none;color:#fff;font-family:'Inter',sans-serif;font-size:13px;font-weight:700;padding:9px 18px;border-radius:8px;cursor:pointer;}
-  .admin-btn-confirm:hover{background:var(--navy-dark);}
-  .admin-btn-confirm.danger{background:var(--red);}
-  .admin-btn-confirm.danger:hover{background:var(--red-ink);}
 </style>
 </head>
 <body>
@@ -159,6 +186,7 @@
       <div>Renta objetivo: <b>868 €/mes</b></div>
       <div>Preparado por: <b>Fernando Benítez</b></div>
       <div>Fecha: <b>21/12/2026</b></div>
+      <div>🏆 Mejor candidatura: <b id="metaFavoritoName">—</b></div>
     </div>
   </header>
 
@@ -166,7 +194,15 @@
 
     <h2 class="section">Cómo leer esta comparativa</h2>
     <div class="intro">
-      Resumen en paralelo de las candidaturas recibidas para el mismo piso, construido a partir de los informes individuales ya verificados documentalmente. Compara <b>solvencia</b> (ratio de esfuerzo renta/ingresos), <b>coherencia</b> (si la ficha y los documentos aportados encajan entre sí), <b>antigüedad laboral</b> del primer firmante (estabilidad del contrato) y el <b>peso de los puntos de atención</b> abiertos en cada expediente. No sustituye el criterio profesional del abogado ni constituye una recomendación de aceptación — solo ordena, en un mismo vistazo, lo que ya está documentado en cada informe.
+      Cada candidatura suma <b>puntos (0–100)</b> a partir de lo ya verificado en su informe. La de más puntos es el <b>🏆 Favorito</b> y queda resaltada arriba; si aceptas a alguien, su tarjeta pasa a <b>✓ Aceptado</b>; los <b>✕ descartados</b> se pliegan al final.
+      <div class="score-legend">
+        <span>✅ Veredicto <b>30</b></span>
+        <span>⚖️ Esfuerzo <b>25</b></span>
+        <span>🛡️ Garantías <b>15</b></span>
+        <span>🔎 Coherencia <b>15</b></span>
+        <span>📅 Antigüedad <b>10</b></span>
+        <span>⚠️ Puntos de atención <b>−5</b></span>
+      </div>
     </div>
 
     <h2 class="section">Candidaturas</h2>
@@ -187,7 +223,7 @@
       </table>
     </div>
 
-    <h2 class="section">Lectura comparativa</h2>
+    <h2 class="section">📊 Gráficos comparativos</h2>
     <p class="lectura-intro">Cargando…</p>
     <div class="chart-grid">
       <div class="chart-card">
@@ -210,10 +246,6 @@
         <div class="chart-sub">Cada candidatura suma un número distinto de puntos; lo que cambia es su gravedad</div>
         <svg viewBox="0 0 420 52" width="100%" style="max-width:420px"></svg>
       </div>
-    </div>
-    <div class="lectura-note">
-      <p>Can Baró 22 ya recibe ocho candidaturas. Ravil Gizatulin y Diana Gizatulina aportan un ingreso combinado verificado de 3.570,07&nbsp;€/mes (dos contratos indefinidos de Ravil en la Universitat Internacional de Catalunya y en Windmill Structural Consultants, más el contrato a tiempo parcial y la actividad autónoma de Diana en BeaMalevich), con un esfuerzo sobre la renta (868&nbsp;€) de entre el 24,3&nbsp;% y el 29,2&nbsp;% según el escenario — saludable y por debajo del umbral del sector. El principal punto de atención es la concentración del 76,1&nbsp;% del ingreso en Ravil: sin su aportación, el esfuerzo sobre el ingreso de Diana ascendería al 101,7&nbsp;%. Tampoco se ha aportado garantía (aval o fiador), aunque la ficha no niega expresamente su necesidad. De ahí el veredicto ámbar, pese al esfuerzo saludable. Deimeris Torres Torres y Teilor Stiven Cundumi Prado presentan un esfuerzo todavía más bajo (18,9–19,3&nbsp;% sobre 868&nbsp;€, con un ingreso combinado verificado de 4.493,64&nbsp;€/mes entre ACCIONA y Litera Meat), pero con huecos documentales más serios: ninguno de los dos ha aportado su declaración de la renta, falta una nómina de Deimeris, sus domicilios oficiales no coinciden (Barcelona y Lleida) pese a presentarse como pareja conviviente, y la avalista aportada tiene residencia temporal (caduca en abril de 2027) y apenas 6 meses de vida laboral en un contrato fijo discontinuo. También veredicto ámbar, pero por razones distintas: aquí el riesgo está en la documentación y la garantía, no en el esfuerzo económico. Jose Miguel Carrillo Royett y Naibeth Ceballos Abdulah aportan 2.995,27&nbsp;€/mes verificados (Atarigua SL y la consulta de la Dra. Moctezuma), con un esfuerzo del 28,9–29,0&nbsp;% — dentro del umbral saludable, y con cifras declaradas y verificadas prácticamente idénticas. Jose Miguel concentra el 60,4&nbsp;% del ingreso: sin su aportación, el esfuerzo sobre el ingreso de Naibeth en solitario subiría al 73,2&nbsp;%. El avalista aportado, Samuel Berbín Henríquez (tío político de Naibeth), trabaja en la misma empresa que Jose Miguel y fue ascendido recientemente, y ambos titulares tienen el permiso de residencia caducando en diciembre de 2026. Veredicto ámbar también, aunque con la documentación y las cifras más coherentes de las tres primeras candidaturas. Evelin Nicoll Morales y Laura Paola Ruge Aguilar, primas y compañeras de trabajo en Gesocin Mediación Social SL, suman 3.029,64&nbsp;€/mes verificados — prácticamente idéntico a los 3.029&nbsp;€ declarados — con un esfuerzo del 28,6&nbsp;% y un reparto equilibrado entre ambas (52,1&nbsp;% / 47,9&nbsp;%), el más saludable y mejor repartido de las cuatro candidaturas. Su punto débil es documental: la ficha declara un avalista/fiador (los tíos de las candidatas) del que no se ha aportado ningún documento, y la carta de presentación describe su puesto de forma distinta a como figura en el contrato y las nóminas (ambas constan como "Personal de Apoyo" en una empresa de mediación social, no como coordinadoras de una gestora de fondos inmobiliarios). También hay discrepancias menores de domicilio entre la vida laboral y el DNI/nóminas de ambas. Veredicto ámbar: el esfuerzo es el más bajo y mejor repartido de las cuatro, pero quedan puntos documentales por aclarar antes de confirmar. Mariia Gileva, única titular sin avalista, es la candidatura con el expediente más sólido hasta ahora: su nómina de noviembre (mes completo, 3.160,90 €) coincide casi al euro con lo declarado en la ficha, con un esfuerzo del 27,5 % — el más saludable de las cinco. Trasladada desde la oficina de Singapur del mismo grupo (Dow Jones/News Corp), donde trabajaba desde 2019, cuenta además con una Tarjeta Azul UE vigente hasta 2029, un certificado bancario con más de 14.000 € de saldo y una pre-aprobación de la garantía de alquiler Finaer por hasta 1.580 €/mes (aún no activa). Su único matiz es la antigüedad muy reciente específicamente en España (apenas 2 meses cotizados), lo que, junto con una documentación limpia y sin huecos, le vale el único veredicto verde de las seis candidaturas. Aina Casugas Iserte y Jerónimo Fabricius Cuxart, pareja con más de seis años de convivencia (corroborada por la deducción autonómica de alquiler que ambos declaran al mismo arrendador en su IRPF de 2025), suman 2.714,52&nbsp;€/mes verificados por nómina (Adiquimica S.A. y Canovo Spain SL) — 485,48&nbsp;€ por debajo de los 3.200&nbsp;€ declarados en la ficha — con un esfuerzo del 32,0&nbsp;% sobre lo verificado, el más ajustado de las seis candidaturas y ya por encima del umbral cómodo del 30&nbsp;%. El reparto de ingresos está equilibrado (49,1&nbsp;% / 50,9&nbsp;%), pero la ficha responde de forma ambigua ("Ninguna de momento") sobre garantías, sin aportar ningún aval, y las nóminas de Jerónimo reflejan un embargo salarial activo ya descontado del líquido. Veredicto ámbar: documentación consistente en cuanto a identidad, pero con el esfuerzo más alto y la garantía menos resuelta del grupo. Angélica Fernández Alvarado y Carla Renata Fernández Alvarado, hermanas, suman 3.626,07&nbsp;€/mes verificados por nómina (Gestión Urbana Only You S.L. / Bless Barcelona y Pangealand Exoticca SL) — ligeramente por encima de los 3.560&nbsp;€ declarados en la ficha, el único caso del grupo donde lo verificado supera lo declarado — con un esfuerzo del 23,9&nbsp;%, uno de los más saludables del grupo, y un reparto equilibrado (51,8&nbsp;% / 48,2&nbsp;%). Su punto más relevante es que el domicilio oficial de Angélica (DNI y vida laboral coinciden en El Prat de Llobregat) no respalda los "tres años viviendo juntas en el Guinardó" que describen en su presentación, y Renata presenta cierta inestabilidad laboral reciente (una prestación por desempleo y un cambio de empresa en el último año y medio) pese a tener ya contrato indefinido. Tampoco se ha aportado declaración de la renta de Renata, aunque su renta queda verificada por nómina; no se considera necesaria una garantía adicional dado lo holgado del esfuerzo (23,9&nbsp;%). Veredicto ámbar: el mejor esfuerzo económico del grupo hasta esta candidatura, pero con una incoherencia de domicilio que conviene aclarar antes de confirmar. Jhoan David Useche Rios y Dilanyi Valencia Valero, pareja que busca instalarse juntos por primera vez, suman 4.783,31&nbsp;€/mes verificados por nómina y extracto bancario (GC Servicios Empresariales S.L. y Citanias Obras y Servicios S.L.U.) — prácticamente idéntico a los 4.800&nbsp;€ declarados en la ficha — con un esfuerzo del 18,1&nbsp;%, el más bajo de las ocho candidaturas. El ingreso está muy concentrado en Jhoan David (73,6&nbsp;%): si solo contara su nómina, el esfuerzo subiría al 24,7&nbsp;%, aún saludable; si solo contara la de Dilanyi, al 68,8&nbsp;%. Su contrato es además temporal y finaliza el 02/02/2027, sin que conste todavía su renovación, y la presentación la describe como arquitecta cuando su contrato la registra como auxiliar de organización en una constructora. Tampoco se ha aportado declaración de la renta ni vida laboral de ninguno de los dos, aunque sus ingresos quedan verificados por nómina y extracto bancario. Veredicto ámbar: el esfuerzo más holgado del grupo, pero con dudas sobre la continuidad del empleo de Dilanyi y su perfil laboral declarado.</p>
-      <div class="disclaimer">Esta comparativa es un resumen económico y documental elaborado por Fernando Benítez (Ancor Investments / gestión AG Núñez) a partir de los informes individuales, para apoyar la revisión de un profesional del derecho. No constituye asesoramiento legal ni una recomendación de aceptación.</div>
     </div>
 
   </main>
@@ -457,9 +489,9 @@
   }
 
   function verdictPillHtml(level){
-    if(level === 'verde') return '<span class="verdict-pill verde">✓ Verde</span>';
-    if(level === 'ambar') return '<span class="verdict-pill ambar">! Ámbar</span>';
-    if(level === 'rojo') return '<span class="verdict-pill rojo">✕ Rojo</span>';
+    if(level === 'verde') return '<span class="verdict-pill verde">✅ Verde</span>';
+    if(level === 'ambar') return '<span class="verdict-pill ambar">⚠️ Ámbar</span>';
+    if(level === 'rojo') return '<span class="verdict-pill rojo">❌ Rojo</span>';
     return '';
   }
 
@@ -480,19 +512,88 @@
     if(nivel === 'Baja') return 'bad';
     return 'mid';
   }
-
-  function personIcons(n){
-    var icon = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><circle cx="12" cy="7" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>';
-    var out = '';
-    for(var i=0;i<n;i++) out += icon;
-    return out;
+  function garantiasShort(c){
+    if(c.garantias_class === 'good') return { label: 'No hace falta', cls: 'good' };
+    if(c.garantias_class === 'bad') return { label: 'Pendiente', cls: 'bad' };
+    return { label: 'Parcial', cls: 'mid' };
+  }
+  function antiguedadShort(meses){
+    meses = Number(meses) || 0;
+    if(meses >= 12){
+      var y = Math.floor(meses/12);
+      return y + (y === 1 ? ' año' : ' años');
+    }
+    return meses + (meses === 1 ? ' mes' : ' meses');
+  }
+  function ingresosShort(display){
+    var s = String(display || '');
+    var m = s.match(/^[\d.,]+\s*€/);
+    if(m) return m[0];
+    return s.split('(')[0].trim();
   }
 
-  function estadoBadgeHtml(c){
-    if(c.estado === 'aceptado') return '<span class="cand-estado-badge badge-aceptado">✓ Aceptado</span>';
-    if(c.estado === 'descartado') return '<span class="cand-estado-badge badge-descartado">✕ Descartado</span>';
-    return '';
+  // ---- Sistema de puntos (0-100): resume en un único número lo que antes
+  // se explicaba en un párrafo largo por candidatura. Veredicto del informe
+  // individual pesa más (30), luego esfuerzo (25), garantías y coherencia
+  // (15 cada una), antigüedad (10), y los puntos de atención abiertos restan
+  // hasta 5. Así el Favorito es siempre el expediente más sólido, no solo
+  // el de menor esfuerzo. ----
+  function calcularPuntos(c){
+    var pts = 0;
+    var v = c.veredicto_nivel;
+    pts += v === 'verde' ? 30 : (v === 'rojo' ? 0 : 15);
+
+    var alto = Number(c.esfuerzo_alto) || 0;
+    var esf;
+    if(alto <= 20) esf = 25;
+    else if(alto <= 30) esf = 25 - 1.3*(alto-20);
+    else if(alto <= 35) esf = 12 - 1.6*(alto-30);
+    else esf = Math.max(0, 4 - 0.5*(alto-35));
+    pts += esf;
+
+    pts += c.garantias_class === 'good' ? 15 : (c.garantias_class === 'bad' ? 0 : 8);
+    pts += c.coherencia_nivel === 'Alta' ? 15 : (c.coherencia_nivel === 'Baja' ? 0 : 8);
+
+    var meses = Number(c.antiguedad_meses) || 0;
+    var ant;
+    if(meses >= 60) ant = 10;
+    else if(meses >= 12) ant = 3 + (meses-12)*(7/48);
+    else ant = (meses/12)*3;
+    pts += ant;
+
+    var penal = (Number(c.flags_alta)||0)*2 + (Number(c.flags_media)||0)*0.7 + (Number(c.flags_baja)||0)*0.2;
+    pts += Math.max(0, 5 - penal);
+
+    return Math.max(0, Math.min(100, Math.round(pts)));
   }
+
+  // Ordena para la vista: activos (no descartados) primero, de más a menos
+  // puntos; descartados siempre al final, también ordenados por puntos.
+  // Si hay un aceptado, ese manda sobre el cálculo de puntos como "lo más
+  // destacado" (ribbon verde); si no, el de más puntos es el Favorito (ribbon
+  // dorado).
+  function ordenarParaVista(list){
+    var withScore = list.map(function(c){
+      var copy = {}; for(var k in c) copy[k] = c[k];
+      copy._puntos = calcularPuntos(c);
+      return copy;
+    });
+    var activos = withScore.filter(function(c){ return c.estado !== 'descartado'; });
+    var descartados = withScore.filter(function(c){ return c.estado === 'descartado'; });
+    activos.sort(function(a,b){ return b._puntos - a._puntos; });
+    descartados.sort(function(a,b){ return b._puntos - a._puntos; });
+    var aceptadoIdx = -1;
+    for(var i=0;i<activos.length;i++){ if(activos[i].estado === 'aceptado'){ aceptadoIdx = i; break; } }
+    if(aceptadoIdx > 0){
+      var acc = activos.splice(aceptadoIdx, 1)[0];
+      activos.unshift(acc);
+    }
+    if(activos.length){
+      activos[0]._top = activos[0].estado === 'aceptado' ? 'aceptado' : 'favorito';
+    }
+    return activos.concat(descartados);
+  }
+
   function adminActionsHtml(c){
     var id = esc(c.id), propiedad = esc(c.propiedad), nombre = esc(c.nombre_corto || c.nombre);
     var attrs = ' data-id="' + id + '" data-propiedad="' + propiedad + '" data-nombre="' + nombre + '"';
@@ -521,42 +622,73 @@
     return '<div class="cand-photo empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.5-7 8-7s8 3 8 7"/></svg></div>';
   }
 
+  function buildFullCard(c){
+    var top = c._top;
+    var g = garantiasShort(c);
+    var pct = Math.max(0, Math.min(100, c._puntos));
+    var cardCls = top === 'aceptado' ? ' acc-card' : (top === 'favorito' ? ' fav-card' : '');
+    var ribbon = top === 'aceptado' ? '<div class="acc-ribbon">✓ Aceptado</div>' : (top === 'favorito' ? '<div class="fav-ribbon">🏆 Favorito</div>' : '');
+    return '' +
+      '<div class="cand-card' + cardCls + '">' +
+        ribbon +
+        '<div class="cand-top">' +
+          photoHtml(c) +
+          '<div class="cand-top-mid">' +
+            '<div class="cand-name">' + esc(c.nombre) + '</div>' +
+            '<div class="cand-role">' + esc(c.titulares_total) + (Number(c.titulares_total) === 1 ? ' titular' : ' titulares') + '</div>' +
+          '</div>' +
+          '<div class="score-ring' + (top ? ' score-ring-top' : '') + '" style="--p:' + pct + '"><div class="score-ring-inner"><b>' + c._puntos + '</b><span>pts</span></div></div>' +
+        '</div>' +
+        '<div class="ichip-row">' +
+          '<span class="ichip">👥 ' + esc(c.personas) + '</span>' +
+          '<span class="ichip">💶 ' + esc(ingresosShort(c.ingresos_verificados_display)) + '</span>' +
+          '<span class="ichip ' + esfuerzoClass(c.esfuerzo_alto) + '">⚖️ ' + esc(c.esfuerzo_display) + '</span>' +
+          '<span class="ichip ' + antiguedadClass(c.antiguedad_meses) + '">📅 ' + esc(antiguedadShort(c.antiguedad_meses)) + '</span>' +
+          '<span class="ichip ' + g.cls + '">🛡️ ' + g.label + '</span>' +
+          '<span class="ichip ' + coherenciaClass(c.coherencia_nivel) + '">🔎 ' + esc(c.coherencia_nivel) + '</span>' +
+        '</div>' +
+        verdictPillHtml(c.veredicto_nivel) +
+        '<div class="flags-mini-ic">' +
+          '<span>🔴 ' + esc(c.flags_alta) + '</span>' +
+          '<span>🟡 ' + esc(c.flags_media) + '</span>' +
+          '<span>⚪ ' + esc(c.flags_baja) + '</span>' +
+        '</div>' +
+        '<a class="cand-link" href="' + esc(c.url) + '" target="_blank" rel="noopener">Ver informe →</a>' +
+        adminActionsHtml(c) +
+      '</div>';
+  }
+
+  function buildCollapsedCard(c){
+    return '' +
+      '<div class="cand-card collapsed">' +
+        photoHtml(c) +
+        '<div class="collapsed-name">' + esc(c.nombre_corto || c.nombre) + '</div>' +
+        '<span class="collapsed-badge">✕ Descartado</span>' +
+        '<div class="score-ring" style="--p:' + Math.max(0, Math.min(100, c._puntos)) + '"><div class="score-ring-inner"><b>' + c._puntos + '</b></div></div>' +
+        adminActionsHtml(c) +
+      '</div>';
+  }
+
   function renderCards(list){
     var grid = document.querySelector('.cand-grid');
     if(!grid) return;
-    var html = '';
+    var favHtml = '', restHtml = '', rechHtml = '', rechCount = 0;
     for(var i=0;i<list.length;i++){
       var c = list[i];
-      var totalFlags = (Number(c.flags_alta)||0) + (Number(c.flags_media)||0) + (Number(c.flags_baja)||0);
-      html += '' +
-        '<div class="cand-card' + (c.estado === 'aceptado' ? ' estado-aceptado' : (c.estado === 'descartado' ? ' estado-descartado' : '')) + '">' +
-          estadoBadgeHtml(c) +
-          '<div class="cand-top">' +
-            photoHtml(c) +
-            '<div>' +
-              '<div class="cand-name">' + esc(c.nombre) + '</div>' +
-              '<div class="cand-role">Titular 1 de ' + esc(c.titulares_total) + ' · Can Baró 22</div>' +
-            '</div>' +
-          '</div>' +
-          '<div class="occ-row"><span class="icons">' + personIcons(Number(c.personas)||0) + '</span><span class="occ-text">' + esc(c.personas) + (Number(c.personas) === 1 ? ' persona en el piso' : ' personas en el piso') + '</span></div>' +
-          '<div class="cand-stats">' +
-            '<div class="stat-row"><span class="k">Esfuerzo (renta/ingresos)</span><span class="v ' + esfuerzoClass(c.esfuerzo_alto) + '">' + esc(c.esfuerzo_display) + '</span></div>' +
-            '<div class="stat-row"><span class="k">Antigüedad laboral (titular 1)</span><span class="v ' + antiguedadClass(c.antiguedad_meses) + '">' + esc(c.antiguedad_display) + '</span></div>' +
-            '<div class="stat-row"><span class="k">Ingresos verificados</span><span class="v">' + esc(c.ingresos_verificados_display) + '</span></div>' +
-            '<div class="stat-row"><span class="k">Garantías</span><span class="v ' + esc(c.garantias_class) + '">' + esc(c.garantias_display) + '</span></div>' +
-            '<div class="stat-row"><span class="k">Coherencia ficha ↔ documentos</span><span class="v ' + coherenciaClass(c.coherencia_nivel) + '">' + esc(c.coherencia_nivel) + '</span></div>' +
-          '</div>' +
-          verdictPillHtml(c.veredicto_nivel) +
-          '<div class="flags-mini">' +
-            '<span class="flag-chip alta">' + esc(c.flags_alta) + ' alta</span>' +
-            '<span class="flag-chip media">' + esc(c.flags_media) + ' media</span>' +
-            '<span class="flag-chip baja">' + esc(c.flags_baja) + ' baja</span>' +
-          '</div>' +
-          '<a class="cand-link" href="' + esc(c.url) + '" target="_blank" rel="noopener">Ver informe completo →</a>' +
-          adminActionsHtml(c) +
-        '</div>';
+      if(c.estado === 'descartado'){
+        rechHtml += buildCollapsedCard(c);
+        rechCount++;
+      } else if(c._top){
+        favHtml += buildFullCard(c);
+      } else {
+        restHtml += buildFullCard(c);
+      }
     }
-    grid.innerHTML = html;
+    var html = '';
+    if(favHtml) html += '<div class="fav-slot">' + favHtml + '</div>';
+    if(restHtml) html += '<div class="cand-row">' + restHtml + '</div>';
+    if(rechHtml) html += '<div class="rechazados-wrap"><div class="rechazados-label">✕ Descartados (' + rechCount + ')</div>' + rechHtml + '</div>';
+    grid.innerHTML = html || '<p style="padding:20px;color:var(--muted);font-size:13px;">Todavía no hay candidaturas.</p>';
   }
 
   function renderTable(list){
@@ -568,17 +700,25 @@
       return html + '</tr>';
     }
     var rows = '';
-    rows += row('Personas en el piso', list.map(function(c){ return esc(c.personas); }));
-    rows += row('Esfuerzo renta/ingresos', list.map(function(c){ return '<b class="' + esfuerzoClass(c.esfuerzo_alto) + '">' + esc(c.esfuerzo_display) + '</b>'; }));
-    rows += row('Ingresos verificados', list.map(function(c){ return esc(c.ingresos_verificados_display); }));
-    rows += row('Antigüedad laboral (titular 1)', list.map(function(c){ return '<b class="' + antiguedadClass(c.antiguedad_meses) + '">' + esc(c.antiguedad_display) + '</b>'; }));
-    rows += row('Garantías declaradas', list.map(function(c){ return esc(c.garantias_display); }));
-    rows += row('Coherencia ficha ↔ documentos', list.map(function(c){ return '<b class="' + coherenciaClass(c.coherencia_nivel) + '">' + esc(c.coherencia_nivel) + '</b>'; }));
-    rows += row('Puntos de atención (alta·media·baja)', list.map(function(c){ return esc(c.flags_alta) + ' · ' + esc(c.flags_media) + ' · ' + esc(c.flags_baja); }));
-    rows += row('Veredicto del informe', list.map(function(c){
+    rows += row('🏆 Puntos', list.map(function(c){
+      return '<b style="font-size:14px;">' + c._puntos + '</b>' + (c._top === 'favorito' ? ' 🏆' : (c._top === 'aceptado' ? ' ✓' : ''));
+    }));
+    rows += row('Estado', list.map(function(c){
+      if(c.estado === 'aceptado') return '<b class="good">✓ Aceptado</b>';
+      if(c.estado === 'descartado') return '<b class="bad">✕ Descartado</b>';
+      return '<span style="color:var(--muted)">—</span>';
+    }));
+    rows += row('👥 Personas', list.map(function(c){ return esc(c.personas); }));
+    rows += row('💶 Ingresos verif.', list.map(function(c){ return esc(ingresosShort(c.ingresos_verificados_display)); }));
+    rows += row('⚖️ Esfuerzo', list.map(function(c){ return '<b class="' + esfuerzoClass(c.esfuerzo_alto) + '">' + esc(c.esfuerzo_display) + '</b>'; }));
+    rows += row('📅 Antigüedad', list.map(function(c){ return '<b class="' + antiguedadClass(c.antiguedad_meses) + '">' + esc(antiguedadShort(c.antiguedad_meses)) + '</b>'; }));
+    rows += row('🛡️ Garantías', list.map(function(c){ var g = garantiasShort(c); return '<b class="' + g.cls + '">' + g.label + '</b>'; }));
+    rows += row('🔎 Coherencia', list.map(function(c){ return '<b class="' + coherenciaClass(c.coherencia_nivel) + '">' + esc(c.coherencia_nivel) + '</b>'; }));
+    rows += row('⚠️ Atención', list.map(function(c){ return '🔴' + esc(c.flags_alta) + ' 🟡' + esc(c.flags_media) + ' ⚪' + esc(c.flags_baja); }));
+    rows += row('Veredicto informe', list.map(function(c){
       var lvl = c.veredicto_nivel;
       var cls = lvl === 'verde' ? 'good' : (lvl === 'rojo' ? 'bad' : 'mid');
-      var txt = lvl === 'verde' ? 'Verde' : (lvl === 'ambar' ? 'Ámbar' : (lvl === 'rojo' ? 'Rojo' : '—'));
+      var txt = lvl === 'verde' ? '✅ Verde' : (lvl === 'ambar' ? '⚠️ Ámbar' : (lvl === 'rojo' ? '❌ Rojo' : '—'));
       return '<b class="' + cls + '">' + txt + '</b>';
     }));
     tbody.innerHTML = rows;
@@ -586,7 +726,10 @@
     var thead = document.querySelector('table.cmp thead tr');
     if(thead){
       var thHtml = '<th>Criterio</th>';
-      for(var i=0;i<list.length;i++) thHtml += '<th>' + esc(shortName(list[i])) + '</th>';
+      for(var i=0;i<list.length;i++){
+        var tag = list[i]._top === 'favorito' ? '🏆 ' : (list[i]._top === 'aceptado' ? '✓ ' : '');
+        thHtml += '<th>' + tag + esc(shortName(list[i])) + '</th>';
+      }
       thead.innerHTML = thHtml;
     }
   }
@@ -652,7 +795,7 @@
       var bw = Math.max((years/scaleMax) * BAR_MAX, 5);
       svg += rowLabel(shortName(c)).replace('{y}', (y+rowH/2+4).toFixed(1));
       svg += '<rect x="' + BAR_X + '" y="' + (y+4) + '" width="' + bw.toFixed(1) + '" height="' + (rowH-8) + '" rx="4" fill="' + color + '"/>';
-      svg += '<text x="' + (BAR_X+bw+8).toFixed(1) + '" y="' + (y+rowH/2+4).toFixed(1) + '" font-size="11.5" font-weight="700" fill="#1f2d3a" font-family=\'Inter,sans-serif\'>' + esc(c.antiguedad_display) + '</text>';
+      svg += '<text x="' + (BAR_X+bw+8).toFixed(1) + '" y="' + (y+rowH/2+4).toFixed(1) + '" font-size="11.5" font-weight="700" fill="#1f2d3a" font-family=\'Inter,sans-serif\'>' + esc(antiguedadShort(c.antiguedad_meses)) + '</text>';
       y += rowH + gap;
     }
     svg += '</svg>';
@@ -757,12 +900,19 @@
 
   function renderAll(list){
     CURRENT_LIST = list;
-    renderCards(list);
-    renderTable(list);
-    renderCharts(list);
-    renderLegend(list);
+    var displayList = ordenarParaVista(list);
+    renderCards(displayList);
+    renderTable(displayList);
+    renderCharts(displayList);
+    renderLegend(displayList);
     var badge = document.querySelector('.addr-badge');
     if(badge) badge.textContent = list.length + (list.length === 1 ? ' candidatura' : ' candidaturas');
+    var top = null;
+    for(var ti=0; ti<displayList.length; ti++){ if(displayList[ti]._top){ top = displayList[ti]; break; } }
+    var metaEl = document.getElementById('metaFavoritoName');
+    if(metaEl){
+      metaEl.textContent = top ? ((top.nombre_corto || top.nombre) + ' · ' + top._puntos + ' pts') : '—';
+    }
     var footNote = document.querySelector('.foot-note p:last-child');
     if(footNote){
       footNote.innerHTML = 'Generado el 21/12/2026 · Caso: Can Baró 22 · ' + list.length + (list.length === 1 ? ' candidatura comparada' : ' candidaturas comparadas');
