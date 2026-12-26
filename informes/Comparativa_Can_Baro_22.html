@@ -175,12 +175,12 @@
         <div class="eyebrow">Comparativa de candidaturas</div>
         <h1>Can Baró 22</h1>
       </div>
-      <div class="addr-badge">8 candidaturas</div>
+      <div class="addr-badge">9 candidaturas</div>
     </div>
     <div class="meta-band">
-      <div>Renta objetivo: <b>868 €/mes</b></div>
+      <div>Renta objetivo: <b>838 €/mes</b></div>
       <div>Preparado por: <b>Fernando Benítez</b></div>
-      <div>Fecha: <b>21/12/2026</b></div>
+      <div>Fecha: <b>26/12/2026</b></div>
       <div>🏆 Mejor candidatura: <b id="metaFavoritoName">—</b></div>
     </div>
   </header>
@@ -241,7 +241,7 @@
     <div class="foot-note">
       <p><b>Metodología:</b> los datos de esta comparativa proceden íntegramente de los informes individuales de solvencia, ya verificados a partir de nóminas, vida laboral, certificados de la Agencia Tributaria (IRPF) y documentos de identidad.</p>
       <p><b>Aviso:</b> este documento es un resumen comparativo elaborado por Fernando Benítez (Ancor Investments / gestión AG Núñez) para apoyar la revisión de un profesional del derecho. No constituye asesoramiento legal ni un informe de solvencia oficial.</p>
-      <p>Generado el 21/12/2026 · Caso: Can Baró 22 · 8 candidaturas comparadas</p>
+      <p>Generado el 26/12/2026 · Caso: Can Baró 22 · 9 candidaturas comparadas</p>
     </div>
   </footer>
 
@@ -423,8 +423,26 @@
       flags_alta: 0, flags_media: 0, flags_baja: 4,
       veredicto_nivel: 'verde',
       personas: 1, titulares_total: 1
+    },
+    {
+      id: 'can-baro-22-fabio',
+      propiedad: 'can-baro-22',
+      nombre: 'Fabio Spagnolo',
+      nombre_corto: 'Fabio Spagnolo',
+      url: 'Analisis_Inquilinos_Can_Baro_22_Fabio.html',
+      esfuerzo_display: '39,9 – 47,0 %',
+      esfuerzo_alto: 47.0,
+      antiguedad_display: 'Fabio desde el 10/01/2024 en Page Group Europe S.L. (indefinido); vida laboral aportada es de 09/2024 y no cubre 2025-2026',
+      antiguedad_meses: 35,
+      ingresos_verificados_display: '1.938,05 € de media (4 comprobantes bancarios jul–dic 2026: 1.783,12 € – 2.100,82 €)',
+      garantias_display: 'Ninguna aportada ("Ninguna de momento" en la ficha, con esfuerzo por encima del 30 %)',
+      garantias_class: 'bad',
+      coherencia_nivel: 'Media',
+      flags_alta: 2, flags_media: 3, flags_baja: 2,
+      veredicto_nivel: 'rojo',
+      personas: 1, titulares_total: 1
     }
-  
+
   ];
 
   // Combina la lista en vivo (hoja "Candidatos") con la base estática: un
@@ -773,7 +791,7 @@
     }
     var footNote = document.querySelector('.foot-note p:last-child');
     if(footNote){
-      footNote.innerHTML = 'Generado el 21/12/2026 · Caso: Can Baró 22 · ' + list.length + (list.length === 1 ? ' candidatura comparada' : ' candidaturas comparadas');
+      footNote.innerHTML = 'Generado el 26/12/2026 · Caso: Can Baró 22 · ' + list.length + (list.length === 1 ? ' candidatura comparada' : ' candidaturas comparadas');
     }
   }
 
