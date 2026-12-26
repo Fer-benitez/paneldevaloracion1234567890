@@ -1458,11 +1458,13 @@
      un vistazo, sin mirar la Trayectoria. Color propio (granate) para no
      confundirse con "peligroso". */
   .lead-card.impresentable{
-    background:#2a0000 !important;border-color:#2a0000 !important;border-left-color:#000 !important;
+    border-left-color:#e0302a !important;background:rgba(224,48,42,0.07) !important;
     opacity:1 !important;filter:none !important;
   }
-  .lead-card.impresentable .name{color:#ff6b6b !important;text-decoration:none !important;}
-  .lead-card.impresentable .meta, .lead-card.impresentable .notes{color:#d8d8d8 !important;}
+  .lead-card.impresentable .name{
+    color:#e0302a !important;
+    text-decoration-line:line-through !important;text-decoration-style:double !important;text-decoration-color:#e0302a !important;
+  }
   .impresentable-badge{
     display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:800;
     padding:3px 10px;border-radius:999px;text-transform:uppercase;letter-spacing:0.03em;
