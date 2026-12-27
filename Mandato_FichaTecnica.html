@@ -1358,6 +1358,23 @@ this.attribute(att));if(0===node.children.length||node.children.every(function(e
       .toLowerCase();
   }
 
+  // NUEVO (27 dic 2026): además de la normalización de arriba, esto cubre
+  // el caso real encontrado en los datos de Fer -- el mismo piso guardado
+  // con nombres de longitud distinta en sitios distintos (p.ej. "Can Baro"
+  // en Leads/Calendario, más corto y sin el número, frente a "Can Baró 22"
+  // en Candidatos, completo). Coincide si son iguales, o si el más corto es
+  // el PRINCIPIO del más largo (nunca solo "contenido en cualquier parte",
+  // para no mezclar pisos distintos que compartan una palabra suelta), y
+  // solo cuando el más corto tiene al menos 4 caracteres.
+  function pisosCoincidenHilo(a, b){
+    var na = normalizarPisoHilo(a), nb = normalizarPisoHilo(b);
+    if (!na || !nb) return false;
+    if (na === nb) return true;
+    var corto = na.length <= nb.length ? na : nb;
+    var largo = na.length <= nb.length ? nb : na;
+    return corto.length >= 4 && largo.indexOf(corto) === 0;
+  }
+
   // NUEVO (22 dic 2026): teléfonos marcados como peligrosos (documentos
   // falsificados, suplantación de identidad...), para pintar en negro las
   // filas de Leads, Calendario y Candidatos de este piso que usen ese
@@ -1498,7 +1515,7 @@ this.attribute(att));if(0===node.children.length||node.children.every(function(e
 
   function pintarPrevisitaHilo(formulariosResp, piso){
     var formularios = (formulariosResp && formulariosResp.success && Array.isArray(formulariosResp.data)) ? formulariosResp.data : [];
-    var delPiso = formularios.filter(function(f){ return normalizarPisoHilo(f['PisoNombre']) === normalizarPisoHilo(piso); });
+    var delPiso = formularios.filter(function(f){ return pisosCoincidenHilo(f['PisoNombre'], piso); });
     var html = '';
     if (delPiso.length === 0) {
       html = '<div class="empty-hilo">No se encontró el formulario PRE-VISITA guardado para este piso.</div>';
@@ -1560,7 +1577,7 @@ this.attribute(att));if(0===node.children.length||node.children.every(function(e
 
   function pintarLeadsHilo(leadsResp, piso){
     var leads = (leadsResp && leadsResp.success && Array.isArray(leadsResp.data)) ? leadsResp.data : [];
-    var delPiso = leads.filter(function(l){ return normalizarPisoHilo(l['Piso interés']) === normalizarPisoHilo(piso); });
+    var delPiso = leads.filter(function(l){ return pisosCoincidenHilo(l['Piso interés'], piso); });
     var n2 = delPiso.filter(function(l){ return String(l['Nivel']) === '2'; });
     var verdes = delPiso.filter(function(l){ return l['Semáforo'] === 'verde'; });
     var rojos = delPiso.filter(function(l){ return l['Semáforo'] === 'rojo'; });
@@ -1615,7 +1632,7 @@ this.attribute(att));if(0===node.children.length||node.children.every(function(e
 
   function pintarCandidatosHilo(candidatosResp, piso){
     var candidatos = (candidatosResp && candidatosResp.success && Array.isArray(candidatosResp.data)) ? candidatosResp.data : [];
-    var delPiso = candidatos.filter(function(c){ return normalizarPisoHilo(c['Piso']) === normalizarPisoHilo(piso); });
+    var delPiso = candidatos.filter(function(c){ return pisosCoincidenHilo(c['Piso'], piso); });
     var html = '';
     if (delPiso.length === 0) {
       // NUEVO (27 dic 2026): diagnóstico temporal -- si no aparece nadie,
