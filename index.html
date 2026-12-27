@@ -731,8 +731,8 @@
   .lead-card .wa-link{background:#e5f3ec;color:var(--green);}
   .lead-card .move-btn{background:var(--navy);color:var(--white);}
   .lead-card .move-btn:hover{background:var(--navy-dark);}
-  .lead-card .agendar-lead-venta-btn{background:var(--orange);color:var(--white);}
-  .lead-card .agendar-lead-venta-btn:hover{background:#d88c0f;}
+  .lead-card .agendar-lead-venta-btn, .lead-card .edit-lead-btn{background:#6C4FD6;color:var(--white);}
+  .lead-card .agendar-lead-venta-btn:hover, .lead-card .edit-lead-btn:hover{background:#5a3fc0;}
   .lead-card .del-btn{background:transparent;color:var(--red);border:1.5px solid var(--border) !important;}
   .lead-card .del-btn:hover{border-color:var(--red) !important;}
   .sema-toggle{background:var(--bg);color:var(--navy-dark);border:1.5px solid var(--border) !important;}
@@ -10959,7 +10959,6 @@
         ${moveTarget === '1' ? `<button class="visita-realizada-venta-btn ${visitaRealizada ? 'active-realizada' : ''}">${visitaRealizada ? '✓ Visita realizada' : 'Marcar visita realizada'}</button>` : ''}
         <button class="move-btn">${moveTarget === '2' ? 'Pasar a Nivel 2 →' : '← Volver a Nivel 1'}</button>
         <button class="agendar-lead-venta-btn">📅 Agendar</button>
-        <button class="edit-lead-btn">✎ Editar</button>
         <button class="del-btn">Eliminar</button>
       </div>
       ${l['Teléfono'] ? `<button class="trayectoria-btn edit-reco-btn" style="width:auto;padding:6px 12px;margin-top:8px;font-size:11.5px;">🧭 Ver trayectoria</button>` : ''}
@@ -11199,8 +11198,8 @@
         if(!l['Día visita']) faltan.push('elegir el día de la visita');
         if(!l['Hora visita']) faltan.push('poner la hora de la visita');
         if(faltan.length > 0){
-          alert('Antes de pasarlo a Nivel 2, falta:\n\n– ' + faltan.join('\n– ') + '\n\nEdítalo para completarlo.');
-          openLeadVentaEdit(l);
+          alert('Antes de pasarlo a Nivel 2, falta:\n\n– ' + faltan.join('\n– ') + '\n\nCompleta estos datos en "Agendar".');
+          openAgendarLeadVenta(l);
           return;
         }
       }
@@ -11212,7 +11211,6 @@
       } catch(err){ alert('No se pudo mover. Revisa tu conexión.'); btn.disabled = false; }
     });
 
-    card.querySelector('.edit-lead-btn').addEventListener('click', ()=> openLeadVentaEdit(l));
     card.querySelector('.agendar-lead-venta-btn').addEventListener('click', ()=> openAgendarLeadVenta(l));
 
     card.querySelector('.del-btn').addEventListener('click', ()=>{
