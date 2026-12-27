@@ -161,6 +161,31 @@
     .foot-band{padding:14px 18px;flex-direction:column;}
     .foot-note{padding:12px 18px 24px;}
   }
+
+  /* ---- Ayuda flotante: cómo leer una tarjeta ---- */
+  .help-fab{position:fixed;right:22px;bottom:22px;width:46px;height:46px;border-radius:50%;background:var(--navy);color:#fff;border:none;font-family:'Montserrat',sans-serif;font-weight:800;font-size:19px;cursor:pointer;box-shadow:0 4px 16px rgba(22,50,74,.35);z-index:150;display:flex;align-items:center;justify-content:center;transition:background .15s var(--ease),transform .15s var(--ease);}
+  .help-fab:hover{background:var(--navy-dark);transform:scale(1.06);}
+  .help-overlay{position:fixed;inset:0;background:rgba(22,50,74,0.55);display:flex;align-items:flex-start;justify-content:center;z-index:200;opacity:0;pointer-events:none;transition:opacity .18s var(--ease);padding:30px 16px;overflow-y:auto;}
+  .help-overlay.show{opacity:1;pointer-events:auto;}
+  .help-modal{background:#fff;border-radius:16px;max-width:1040px;width:100%;box-shadow:0 12px 40px rgba(22,50,74,0.3);position:relative;padding:28px 26px 24px;margin:auto 0;}
+  .help-close{position:absolute;top:16px;right:16px;width:32px;height:32px;border-radius:50%;border:1px solid var(--border);background:#fff;color:var(--muted);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+  .help-close:hover{background:var(--bg);color:var(--text);}
+  .help-title{font-family:'Montserrat',sans-serif;font-weight:800;font-size:18px;color:var(--navy-darker);margin-bottom:4px;}
+  .help-sub{font-size:12.5px;color:var(--muted);margin-bottom:22px;}
+  .help-layout{display:flex;gap:32px;align-items:flex-start;flex-wrap:wrap;}
+  .help-card-col{flex:none;width:340px;}
+  .help-legend-col{flex:1;min-width:280px;}
+  .help-cw{position:relative;display:inline-flex;}
+  .help-cw.block{display:flex;}
+  .help-num{position:absolute;top:-9px;left:-9px;width:20px;height:20px;border-radius:50%;background:var(--navy-darker);color:#fff;font-family:'Montserrat',sans-serif;font-size:10.5px;font-weight:800;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,.25);z-index:5;border:2px solid #fff;}
+  .help-legend-item{display:flex;gap:11px;padding:9px 0;border-bottom:1px solid var(--border);}
+  .help-legend-item:last-child{border-bottom:none;}
+  .help-legend-num{flex:none;width:20px;height:20px;border-radius:50%;background:var(--navy-darker);color:#fff;font-family:'Montserrat',sans-serif;font-size:10.5px;font-weight:800;display:flex;align-items:center;justify-content:center;}
+  .help-legend-txt b{display:block;font-family:'Montserrat',sans-serif;font-size:12px;color:var(--navy-darker);margin-bottom:1px;}
+  .help-legend-txt span{font-size:11.5px;color:var(--muted);line-height:1.5;}
+  @media (max-width:760px){
+    .help-card-col{width:100%;}
+  }
 </style>
 </head>
 <body>
@@ -960,6 +985,87 @@
 
 })();
 
+</script>
+
+<button type="button" class="help-fab" id="helpFabBtn" title="¿Cómo leer esta tarjeta?">?</button>
+<div class="help-overlay" id="helpOverlay">
+  <div class="help-modal">
+    <button type="button" class="help-close" id="helpCloseBtn">✕</button>
+    <div class="help-title">Cómo leer una tarjeta de candidatura</div>
+    <div class="help-sub">Guía de referencia — qué significa cada icono, cifra y botón (ejemplo genérico, sin datos reales)</div>
+    <div class="help-layout">
+      <div class="help-card-col">
+        <div class="cand-card fav-card" style="margin-top:14px;">
+          <div class="help-cw" style="position:absolute;top:-12px;left:16px;"><span class="help-num" style="top:-9px;left:-28px;">1</span></div>
+          <div class="fav-ribbon">🏆 Favorito</div>
+          <div class="cand-top">
+            <div class="help-cw"><span class="help-num">2</span>
+              <div class="cand-photo empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.5-7 8-7s8 3 8 7"/></svg></div>
+            </div>
+            <div class="help-cw block" style="flex:1;">
+              <span class="help-num">3</span>
+              <div class="cand-top-mid">
+                <div class="cand-name">Nombre Apellido Ejemplo</div>
+                <div class="cand-role">2 titulares</div>
+              </div>
+            </div>
+            <div class="help-cw"><span class="help-num">4</span>
+              <div class="score-ring score-ring-top" style="--p:83;"><div class="score-ring-inner"><b>83</b><span>pts</span></div></div>
+            </div>
+          </div>
+          <div class="ichip-row">
+            <div class="help-cw"><span class="help-num">5</span><span class="ichip">👥 2</span></div>
+            <div class="help-cw"><span class="help-num">6</span><span class="ichip">💶 3.533,95 €</span></div>
+            <div class="help-cw"><span class="help-num">7</span><span class="ichip good">⚖️ 23,7 %</span></div>
+            <div class="help-cw"><span class="help-num">8</span><span class="ichip mid">📅 2 años</span></div>
+            <div class="help-cw"><span class="help-num">9</span><span class="ichip good">🛡️ No hace falta</span></div>
+            <div class="help-cw"><span class="help-num">10</span><span class="ichip mid">🔎 Media</span></div>
+          </div>
+          <div class="help-cw"><span class="help-num">11</span><span class="verdict-pill verde">✅ Verde</span></div>
+          <div class="help-cw"><span class="help-num">12</span>
+            <div class="flags-mini-ic"><span>🔴 0</span><span>🟡 1</span><span>⚪ 4</span></div>
+          </div>
+          <div class="help-cw block"><span class="help-num">13</span><a class="cand-link" href="javascript:void(0)">Ver informe →</a></div>
+          <div class="help-cw block" style="width:100%;">
+            <span class="help-num">14</span>
+            <div class="cand-admin-row">
+              <button type="button" class="cand-admin-btn btn-aceptar">✓ Aceptar</button>
+              <button type="button" class="cand-admin-btn btn-descartar">✕ Descartar</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="help-legend-col">
+        <div class="help-legend-item"><div class="help-legend-num">1</div><div class="help-legend-txt"><b>Cinta "Favorito" / "Aceptado"</b><span>Marca la candidatura con más puntos (🏆 Favorito) o la que ya se ha aceptado para el piso (✓ Aceptado, en verde). Solo una candidatura lleva esta cinta.</span></div></div>
+        <div class="help-legend-item"><div class="help-legend-num">2</div><div class="help-legend-txt"><b>Foto</b><span>Foto del titular principal si se ha aportado una; si no, se muestra un icono genérico de persona.</span></div></div>
+        <div class="help-legend-item"><div class="help-legend-num">3</div><div class="help-legend-txt"><b>Nombre y nº de titulares</b><span>Nombre completo de la candidatura (uno o varios titulares) y cuántas personas firman la solicitud como titulares del contrato.</span></div></div>
+        <div class="help-legend-item"><div class="help-legend-num">4</div><div class="help-legend-txt"><b>Puntuación (0–100)</b><span>Nota global calculada a partir de lo ya verificado en su informe: veredicto, esfuerzo, garantías, coherencia, antigüedad y puntos de atención. Más alta = candidatura más sólida.</span></div></div>
+        <div class="help-legend-item"><div class="help-legend-num">5</div><div class="help-legend-txt"><b>👥 Personas</b><span>Número de personas que convivirán en la vivienda (titulares; no cuenta al avalista/fiador).</span></div></div>
+        <div class="help-legend-item"><div class="help-legend-num">6</div><div class="help-legend-txt"><b>💶 Ingreso verificado</b><span>Ingreso mensual combinado del hogar, pero solo la parte respaldada por nómina, vida laboral o declaración de la renta — no lo que la ficha dice sin más.</span></div></div>
+        <div class="help-legend-item"><div class="help-legend-num">7</div><div class="help-legend-txt"><b>⚖️ Esfuerzo</b><span>Qué porcentaje de ese ingreso verificado se iría en pagar el alquiler. Verde = saludable (≤30 % aprox.); ámbar/rojo = más ajustado.</span></div></div>
+        <div class="help-legend-item"><div class="help-legend-num">8</div><div class="help-legend-txt"><b>📅 Antigüedad laboral</b><span>Tiempo que lleva en su empleo actual el titular con más antigüedad. Más tiempo = contrato más consolidado.</span></div></div>
+        <div class="help-legend-item"><div class="help-legend-num">9</div><div class="help-legend-txt"><b>🛡️ Garantías</b><span>Si hay avalista, aval bancario, o si no se considera necesaria una garantía adicional porque el esfuerzo ya es bajo ("No hace falta"). En rojo si falta una garantía que sí se necesitaría.</span></div></div>
+        <div class="help-legend-item"><div class="help-legend-num">10</div><div class="help-legend-txt"><b>🔎 Coherencia</b><span>Qué tan bien encajan entre sí los documentos aportados (identidad, domicilios, relación entre titulares, etc.): Alta / Media / Baja.</span></div></div>
+        <div class="help-legend-item"><div class="help-legend-num">11</div><div class="help-legend-txt"><b>Veredicto</b><span>El semáforo final del informe — Verde, Ámbar o Rojo — resumen de todo lo anterior en una sola palabra.</span></div></div>
+        <div class="help-legend-item"><div class="help-legend-num">12</div><div class="help-legend-txt"><b>🔴🟡⚪ Puntos de atención</b><span>Cuántos riesgos o detalles a revisar tiene el informe, por severidad: 🔴 alta, 🟡 media, ⚪ baja. Se explican uno a uno dentro del informe completo.</span></div></div>
+        <div class="help-legend-item"><div class="help-legend-num">13</div><div class="help-legend-txt"><b>"Ver informe"</b><span>Abre el informe de solvencia completo de esa candidatura, con todos los documentos y el detalle de cada punto.</span></div></div>
+        <div class="help-legend-item"><div class="help-legend-num">14</div><div class="help-legend-txt"><b>"Aceptar" / "Descartar"</b><span>Botones de gestión (piden la contraseña de administrador): aceptar esta candidatura para el piso, o descartarla — al descartarla, su tarjeta se pliega al final de la lista.</span></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  var fab = document.getElementById('helpFabBtn');
+  var overlay = document.getElementById('helpOverlay');
+  var closeBtn = document.getElementById('helpCloseBtn');
+  function open(){ overlay.classList.add('show'); }
+  function close(){ overlay.classList.remove('show'); }
+  if(fab) fab.addEventListener('click', open);
+  if(closeBtn) closeBtn.addEventListener('click', close);
+  if(overlay) overlay.addEventListener('click', function(e){ if(e.target === overlay) close(); });
+  window.addEventListener('keydown', function(e){ if(e.key === 'Escape') close(); });
+})();
 </script>
 </body>
 </html>
