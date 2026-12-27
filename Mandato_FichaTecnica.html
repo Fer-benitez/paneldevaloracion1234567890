@@ -1343,6 +1343,21 @@ this.attribute(att));if(0===node.children.length||node.children.every(function(e
   function escHilo(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
   function fetchJsonHilo(url){ return fetch(url).then(function(r){ return r.json(); }).catch(function(){ return null; }); }
 
+  // NUEVO (27 dic 2026): comparación "tolerante" del nombre del piso --
+  // antes el Hilo comparaba el nombre a pelo (===), así que un espacio de
+  // más, una mayúscula distinta o un acento que no coincidiera exactamente
+  // entre la pestaña "Pisos" y la de Candidatos/Leads dejaba secciones
+  // vacías aunque los datos SÍ estuvieran ahí (p. ej. "Formulario Ficha
+  // completa · Interesados" sin mostrar a nadie). Se usa en todos los
+  // filtros por piso del Hilo.
+  function normalizarPisoHilo(s){
+    return String(s == null ? '' : s)
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '') // quita acentos
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLowerCase();
+  }
+
   // NUEVO (22 dic 2026): teléfonos marcados como peligrosos (documentos
   // falsificados, suplantación de identidad...), para pintar en negro las
   // filas de Leads, Calendario y Candidatos de este piso que usen ese
@@ -1483,7 +1498,7 @@ this.attribute(att));if(0===node.children.length||node.children.every(function(e
 
   function pintarPrevisitaHilo(formulariosResp, piso){
     var formularios = (formulariosResp && formulariosResp.success && Array.isArray(formulariosResp.data)) ? formulariosResp.data : [];
-    var delPiso = formularios.filter(function(f){ return String(f['PisoNombre'] || '').trim() === piso; });
+    var delPiso = formularios.filter(function(f){ return normalizarPisoHilo(f['PisoNombre']) === normalizarPisoHilo(piso); });
     var html = '';
     if (delPiso.length === 0) {
       html = '<div class="empty-hilo">No se encontró el formulario PRE-VISITA guardado para este piso.</div>';
@@ -1545,7 +1560,7 @@ this.attribute(att));if(0===node.children.length||node.children.every(function(e
 
   function pintarLeadsHilo(leadsResp, piso){
     var leads = (leadsResp && leadsResp.success && Array.isArray(leadsResp.data)) ? leadsResp.data : [];
-    var delPiso = leads.filter(function(l){ return String(l['Piso interés'] || '').trim() === piso; });
+    var delPiso = leads.filter(function(l){ return normalizarPisoHilo(l['Piso interés']) === normalizarPisoHilo(piso); });
     var n2 = delPiso.filter(function(l){ return String(l['Nivel']) === '2'; });
     var verdes = delPiso.filter(function(l){ return l['Semáforo'] === 'verde'; });
     var rojos = delPiso.filter(function(l){ return l['Semáforo'] === 'rojo'; });
@@ -1600,7 +1615,7 @@ this.attribute(att));if(0===node.children.length||node.children.every(function(e
 
   function pintarCandidatosHilo(candidatosResp, piso){
     var candidatos = (candidatosResp && candidatosResp.success && Array.isArray(candidatosResp.data)) ? candidatosResp.data : [];
-    var delPiso = candidatos.filter(function(c){ return String(c['Piso'] || '').trim() === piso; });
+    var delPiso = candidatos.filter(function(c){ return normalizarPisoHilo(c['Piso']) === normalizarPisoHilo(piso); });
     var html = '';
     if (delPiso.length === 0) {
       html = '<div class="empty-hilo">Todavía no hay interesados con ficha completa para este piso.</div>';
