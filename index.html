@@ -659,6 +659,9 @@
 .tag-comprador-badge{background:#17181a;color:#ffcf33;border:1px solid #ffcf33;}
 .tag-ps-badge{background:#ffcf33;color:#17181a;font-weight:800;}
 .tag-ps-precio{background:#eef2f7;color:#12324a;border:1px solid #d5dde8;font-weight:700;}
+.tag-tr-badge{background:#e2231a;color:#fff;font-weight:800;letter-spacing:.03em;}
+.tag-tr-act{background:#fff4d1;color:#5a4300;border:1px solid #ffcf33;font-weight:700;}
+.tag-tr-disc{background:#17181a;color:#ffcf33;font-weight:700;}
 .pv-hc-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 9px;margin-top:10px;padding:8px 10px;border:1.5px dashed var(--border,#ddd);border-radius:9px;font-size:12.5px;font-weight:700;}
 .pv-hc-row.on{border-style:solid;border-color:#e2231a;background:rgba(226,35,26,.06);}
 .pv-hc-sw{position:relative;width:38px;height:22px;flex-shrink:0;}
@@ -6553,7 +6556,7 @@
       // seguro para distinguirlos de los leads de siempre (atados a un piso).
       // Aquí mostramos lo que busca en la propiedad, que no aparecía en ningún
       // sitio de la tarjeta.
-      const esGenerico = !!(l['Tipo operación'] || '');
+      const esGenerico = !!(l['Tipo operación'] || '') && !/^TRASPASO/i.test(String(l['Piso interés'] || '').trim());
       let genericDetailsHtml = '';
       if(esGenerico){
         const tipoOp = l['Tipo operación'] || '';
@@ -6707,6 +6710,25 @@
         <div class="lead-tags"><span class="lead-tag tag-ps-badge">🧭 P.Shopper${psTipo ? ' · ' + psTipo : ''}</span>${psTipo === 'Asesoría' ? '<span class="lead-tag tag-ps-precio">120 € + IVA</span>' : psTipo === 'Servicio completo' ? '<span class="lead-tag tag-ps-precio">500 € + 1.500 € + IVA</span>' : ''}</div>
         ${l['Notas'] ? `<div class="valoracion-datos">${pintarValoracion(l['Notas'], escValoracion, GRUPOS_PS)}</div>` : ''}
       ` : '';
+      // NUEVO (27 dic 2026): negocio para traspasar, desde habiclic.com/traspaso.html ("Piso interés" = TRASPASO · actividad)
+      const pisoTR = String(l['Piso interés'] || '').trim();
+      const esTraspaso = /^TRASPASO/i.test(pisoTR);
+      const trNotas = String(l['Notas'] || '');
+      const trAct = pisoTR.replace(/^TRASPASO\s*·?\s*/i, '');
+      const trPrecio = (trNotas.match(/^Precio de traspaso:\s*(.+)$/m) || [])[1] || '';
+      const trDisc = /^Discreción:\s*No/m.test(trNotas);
+      const trPropNo = /^Propietario informado:\s*Todav/m.test(trNotas);
+      const GRUPOS_TR = [
+        ['inmueble','🏪 El negocio',['Actividad','Nombre del negocio','Zona','Años abierto']],
+        ['ocupa','🔑 El local',['Metros','Alquiler mensual','Años de contrato restantes','Licencia','Tipo de licencia','Licencia (detalle)','Salida de humos','Terraza','Mesas en terraza','Propietario informado']],
+        ['precio','💶 El traspaso',['Precio de traspaso','Facturación anual','Incluye','Motivo','Motivo (detalle)','Plazo','Discreción']],
+        ['contacto','📞 Cuándo llamarle',['Mejor hora']],
+        ['msg','💬 Su mensaje',['Mensaje']]
+      ];
+      const trHtml = esTraspaso ? `
+        <div class="lead-tags"><span class="lead-tag tag-tr-badge">🏪 TRASPASO</span>${trAct ? '<span class="lead-tag tag-tr-act">' + escValoracion(trAct) + '</span>' : ''}${trPrecio ? '<span class="lead-tag tag-ps-precio">' + escValoracion(trPrecio) + '</span>' : ''}${trDisc ? '<span class="lead-tag tag-tr-disc">🤫 Pide discreción</span>' : ''}${trPropNo ? '<span class="lead-tag tag-tr-disc">⚠️ Propietario aún no lo sabe</span>' : ''}</div>
+        ${trNotas ? `<div class="valoracion-datos">${pintarValoracion(trNotas, escValoracion, GRUPOS_TR)}</div>` : ''}
+      ` : '';
       const esMeta = esValoracion && /Origen:\s*META/i.test(String(l['Notas'] || ''));
       const localHtml = esLocalVenta ? `
         <div class="lead-tags"><span class="lead-tag tag-local-badge">🏪 LOCAL EN VENTA</span></div>
@@ -6730,19 +6752,20 @@
         <label class="lead-select-check"><input type="checkbox" class="lead-checkbox"> Seleccionar</label>
         ${moveTarget === '2' ? `<div class="entrada-hora">🕐 Entró a las <span class="entrada-pill">${horaLlegada(l['Fecha']) || '—'}</span></div>` : ''}
         <div class="name">${l['Nombre'] || 'Sin nombre'}${esImpresentable ? ' <span class="impresentable-badge">🚫 Impresentable</span>' : ''}${esPeligroso ? ' <span class="peligro-badge">⚠️ Peligroso</span>' : ''}${etiquetaTelVal ? ' <span class="etiqueta-tel-badge badge-' + etiquetaTelVal + '">' + ({bajo:'🟢 Bajo', medio:'🟡 Medio', alto:'🟠 Alto', funcionario:'🏛️ Funcionario'}[etiquetaTelVal] || etiquetaTelVal) + '</span>' : ''}${visitaTelVal ? ' <span class="visita-tel-badge badge-' + visitaTelVal + '">' + ({tarde:'⏰ Llegó tarde', no_presento:'❌ No se presentó'}[visitaTelVal] || visitaTelVal) + '</span>' : ''}</div>
-        <div class="meta">${l['Fecha'] ? formatDate(l['Fecha']) : '—'} · ${l['Teléfono'] || '—'}${!esGenerico && !esPShopper && l['Piso interés'] ? ' · ' + l['Piso interés'] : ''}${l['Email'] ? ' · ' + l['Email'] : ''}</div>
+        <div class="meta">${l['Fecha'] ? formatDate(l['Fecha']) : '—'} · ${l['Teléfono'] || '—'}${!esGenerico && !esPShopper && !esTraspaso && l['Piso interés'] ? ' · ' + l['Piso interés'] : ''}${l['Email'] ? ' · ' + l['Email'] : ''}</div>
         ${visitaHtml}
         ${l['Disponibilidad visita'] ? `<div class="meta">🗨️ Dijo que podía: ${l['Disponibilidad visita']}</div>` : ''}
         ${valoracionHtml}
         ${localHtml}
         ${compradorHtml}
         ${psHtml}
+        ${trHtml}
         ${genericDetailsHtml}
         ${perfilTagsHtml}
         ${l['Presentación'] ? `<div class="notes"><strong>Sobre ellos:</strong> ${l['Presentación']}</div>` : ''}
         ${l['Trabajo e ingresos'] ? `<div class="notes"><strong>Trabajo/ingresos:</strong> ${l['Trabajo e ingresos']}</div>` : ''}
         <div class="meta">${l['Consentimiento RGPD'] ? '✓ RGPD aceptado' + (l['Fecha consentimiento'] ? ' · ' + l['Fecha consentimiento'] : '') : '✕ RGPD no consta'}</div>
-        ${l['Notas'] && !esValoracion && !esLocalVenta && !esCompradorLocal && !esPShopper ? `<div class="notes">${l['Notas']}</div>` : ''}
+        ${l['Notas'] && !esValoracion && !esLocalVenta && !esCompradorLocal && !esPShopper && !esTraspaso ? `<div class="notes">${l['Notas']}</div>` : ''}
         <div class="actions">
           ${waPhone ? `<a class="wa-link" href="https://wa.me/${waPhone}" target="_blank" rel="noopener">WhatsApp</a>` : ''}
           <button class="sema-toggle sema-verde ${sema==='verde'?'active-verde':''}">🟢 Habilitar</button>
