@@ -466,6 +466,26 @@
   .confirm-delete{background:var(--red);color:var(--white);border-color:var(--red);}
   .confirm-delete:hover{background:#b83838;}
 
+  /* NUEVO (27 dic 2026): popup "Agendar" (antes "Editar") de los leads L --
+     más ancho que el confirm-card normal (tiene un formulario entero
+     dentro), con un acento naranja/calendario arriba para distinguirlo de
+     los popups de confirmación de "¿seguro?". */
+  .agendar-card{
+    max-width:460px;text-align:left;position:relative;padding:30px 28px 26px;
+    border-top:5px solid var(--orange);
+  }
+  .agendar-card h3{
+    font-size:18px;display:flex;align-items:center;gap:8px;margin-bottom:4px;
+  }
+  .agendar-subtitulo{font-size:12.5px;color:var(--muted);margin-bottom:18px !important;}
+  .agendar-close-btn{
+    position:absolute;top:14px;right:14px;width:28px;height:28px;border-radius:50%;
+    background:var(--bg,#f4f7f9);border:none;color:var(--muted);font-size:14px;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;transition:all .15s var(--ease);
+  }
+  .agendar-close-btn:hover{background:var(--border);color:var(--text);}
+  .agendar-card .confirm-actions{margin-top:4px;}
+
   .queEsGestionBtn{
     position:fixed;left:24px;bottom:24px;width:52px;height:52px;border-radius:50%;
     background:var(--orange);color:var(--navy-darker);border:none;cursor:pointer;z-index:150;
@@ -3189,6 +3209,41 @@
     <div class="confirm-actions" style="flex-direction:column;gap:8px;">
       <button class="add-piso-btn" id="clienteVentaConfirmBtn" style="width:100%;margin:0;">Guardar</button>
       <button class="confirm-cancel" id="clienteVentaCancelBtn" style="width:100%;background:transparent;border:none;color:var(--muted);">Omitir</button>
+    </div>
+  </div>
+</div>
+
+<!-- NUEVO (27 dic 2026): popup "Agendar" para los leads L -- antes, el
+     botón "Editar" llevaba al formulario de arriba del todo de la página
+     (perdías el sitio de la tarjeta al volver). Ahora se abre aquí mismo,
+     encima de todo, con los mismos campos que tenía ese formulario (nombre,
+     teléfono, piso de interés, notas, día y hora de visita) -- es la misma
+     acción "actualizar_lead" de siempre, solo que sin saltar de sitio. -->
+<div class="confirm-overlay agendar-overlay" id="agendarLeadOverlay">
+  <div class="confirm-card agendar-card">
+    <button type="button" class="agendar-close-btn" id="agendarCerrarBtn" aria-label="Cerrar">✕</button>
+    <h3>📅 Agendar visita</h3>
+    <p id="agendarSubtitulo" class="agendar-subtitulo">Editando a este lead</p>
+    <div class="reco-row-2">
+      <div class="add-piso-field"><label>Nombre</label><input type="text" id="agNombre"></div>
+      <div class="add-piso-field"><label>Teléfono</label><input type="text" id="agTelefono" placeholder="Ej. 34612345678"></div>
+    </div>
+    <div class="add-piso-field"><label>Piso de interés (opcional)</label><input type="text" id="agPisoInteres"></div>
+    <div class="add-piso-field" style="margin-bottom:14px;"><label>Notas</label><textarea id="agNotas" rows="2" placeholder="Lo que te comentó por WhatsApp..."></textarea></div>
+    <div class="add-piso-field">
+      <label>Día de la visita <span style="color:var(--muted);font-weight:400;text-transform:none;">(necesario para pasar a Nivel 2)</span></label>
+      <div class="choice-group" id="agDiaVisitaGroup">
+        <button type="button" class="choice-btn">Hoy</button>
+        <button type="button" class="choice-btn">Mañana</button>
+        <button type="button" class="choice-btn">Otro</button>
+      </div>
+    </div>
+    <div class="add-piso-field" id="agFechaOtroField" style="display:none;margin-bottom:14px;"><label>Fecha</label><input type="date" id="agFechaOtro"></div>
+    <div class="add-piso-field" style="margin-bottom:4px;"><label>Hora de la visita</label><input type="time" id="agHoraVisita"></div>
+    <p class="piso-hint" id="agendarHint">&nbsp;</p>
+    <div class="confirm-actions">
+      <button class="confirm-cancel" id="agendarCancelarBtn">Cancelar</button>
+      <button class="add-piso-btn" id="agendarGuardarBtn" style="margin:0;flex:1;">Guardar cambios</button>
     </div>
   </div>
 </div>
@@ -5955,6 +6010,110 @@
   }
   cancelLeadEditBtn.addEventListener('click', ()=>{ resetLeadForm(); hideAddLeadCard(); });
 
+  // ==================== NUEVO (27 dic 2026): popup "Agendar" ====================
+  // Sustituye al viejo "Editar" de los leads L, que te llevaba arriba del
+  // todo de la página (al formulario compartido con "+ Añadir lead a
+  // mano") y perdías el sitio de la tarjeta. Mismos campos, misma acción
+  // "actualizar_lead" de siempre -- solo que en un popup, sin moverte de
+  // donde estabas.
+  const agendarLeadOverlay = document.getElementById('agendarLeadOverlay');
+  const agNombre = document.getElementById('agNombre');
+  const agTelefono = document.getElementById('agTelefono');
+  const agPisoInteres = document.getElementById('agPisoInteres');
+  const agNotas = document.getElementById('agNotas');
+  const agDiaVisitaGroup = document.getElementById('agDiaVisitaGroup');
+  const agFechaOtroField = document.getElementById('agFechaOtroField');
+  const agFechaOtro = document.getElementById('agFechaOtro');
+  const agHoraVisita = document.getElementById('agHoraVisita');
+  const agendarGuardarBtn = document.getElementById('agendarGuardarBtn');
+  const agendarCancelarBtn = document.getElementById('agendarCancelarBtn');
+  const agendarCerrarBtn = document.getElementById('agendarCerrarBtn');
+  const agendarHint = document.getElementById('agendarHint');
+  const agendarSubtitulo = document.getElementById('agendarSubtitulo');
+  let agendarFechaEditando = null;
+
+  function agendarDiaVisitaActual(){
+    const activo = agDiaVisitaGroup.querySelector('.choice-btn.active');
+    if(!activo) return '';
+    const texto = activo.textContent.trim();
+    if(texto === 'Otro') return agFechaOtro.value ? new Date(agFechaOtro.value).toISOString() : '';
+    return texto;
+  }
+  agDiaVisitaGroup.querySelectorAll('.choice-btn').forEach(b=>{
+    b.addEventListener('click', ()=>{
+      agDiaVisitaGroup.querySelectorAll('.choice-btn').forEach(x=>x.classList.remove('active'));
+      b.classList.add('active');
+      agFechaOtroField.style.display = b.textContent.trim() === 'Otro' ? 'block' : 'none';
+    });
+  });
+
+  function openAgendarLead(l){
+    agNombre.value = l['Nombre'] || '';
+    agTelefono.value = l['Teléfono'] || '';
+    agPisoInteres.value = l['Piso interés'] || '';
+    agNotas.value = l['Notas'] || '';
+    agHoraVisita.value = formatHora(l['Hora visita']);
+    const diaGuardado = l['Día visita'] || '';
+    const esFechaEspecifica = diaGuardado && diaGuardado !== 'Hoy' && diaGuardado !== 'Mañana' && diaGuardado !== 'Otro';
+    agDiaVisitaGroup.querySelectorAll('.choice-btn').forEach(b=>{
+      const texto = b.textContent.trim();
+      b.classList.toggle('active', esFechaEspecifica ? texto === 'Otro' : texto === diaGuardado);
+    });
+    if(esFechaEspecifica || diaGuardado === 'Otro'){
+      agFechaOtroField.style.display = 'block';
+      agFechaOtro.value = esFechaEspecifica ? fechaOtroParaInput(diaGuardado) : '';
+    } else {
+      agFechaOtroField.style.display = 'none';
+      agFechaOtro.value = '';
+    }
+    agendarFechaEditando = l['Fecha'];
+    agendarSubtitulo.textContent = 'Editando a ' + (l['Nombre'] || 'este lead');
+    agendarHint.innerHTML = '&nbsp;';
+    agendarGuardarBtn.disabled = false;
+    agendarGuardarBtn.textContent = 'Guardar cambios';
+    agendarLeadOverlay.classList.add('show');
+  }
+  function closeAgendarLead(){
+    agendarLeadOverlay.classList.remove('show');
+  }
+  agendarCancelarBtn.addEventListener('click', closeAgendarLead);
+  agendarCerrarBtn.addEventListener('click', closeAgendarLead);
+  agendarLeadOverlay.addEventListener('click', (e)=>{ if(e.target === agendarLeadOverlay) closeAgendarLead(); });
+  document.addEventListener('keydown', (e)=>{ if(e.key === 'Escape' && agendarLeadOverlay.classList.contains('show')) closeAgendarLead(); });
+
+  agendarGuardarBtn.addEventListener('click', async ()=>{
+    agendarGuardarBtn.disabled = true;
+    agendarGuardarBtn.textContent = 'Guardando...';
+    const payload = {
+      action: 'actualizar_lead',
+      fecha: agendarFechaEditando,
+      nombre: agNombre.value.trim(),
+      telefono: agTelefono.value.trim(),
+      pisoInteres: agPisoInteres.value.trim(),
+      notas: agNotas.value.trim(),
+      diaVisita: agendarDiaVisitaActual(),
+      horaVisita: agHoraVisita.value
+    };
+    try{
+      await fetch(APPS_SCRIPT_URL, { method:'POST', mode:'no-cors', body: JSON.stringify(payload) });
+      updateCachedLeadByFecha(payload.fecha, {
+        'Nombre': payload.nombre,
+        'Teléfono': payload.telefono,
+        'Piso interés': payload.pisoInteres,
+        'Notas': payload.notas,
+        'Día visita': payload.diaVisita,
+        'Hora visita': payload.horaVisita
+      });
+      renderLeads();
+      agendarHint.textContent = 'Cambios guardados ✓';
+      setTimeout(closeAgendarLead, 700);
+    } catch(err){
+      alert('No se pudo guardar. Revisa tu conexión.');
+      agendarGuardarBtn.disabled = false;
+      agendarGuardarBtn.textContent = 'Guardar cambios';
+    }
+  });
+
   addLeadBtn.addEventListener('click', async ()=>{
     addLeadBtn.disabled = true;
     const wasEditing = !!editingLeadFecha;
@@ -6788,7 +6947,7 @@
             <option value="no_presento" ${visitaTelVal==='no_presento' ? 'selected' : ''}>❌ No se presentó</option>
           </select>` : ''}
           <button class="move-btn">${moveTarget === '2' ? 'Pasar a Nivel 2 →' : '← Volver a Nivel 1'}</button>
-          <button class="edit-lead-btn">✎ Editar</button>
+          <button class="edit-lead-btn">📅 Agendar</button>
           <button class="del-btn">Eliminar</button>
         </div>
         ${l['Teléfono'] ? `<button class="trayectoria-btn edit-reco-btn" style="width:auto;padding:6px 12px;margin-top:8px;font-size:11.5px;">🧭 Ver trayectoria</button>` : ''}
@@ -6934,8 +7093,8 @@
           if(!l['Día visita']) faltan.push('elegir el día de la visita');
           if(!l['Hora visita']) faltan.push('poner la hora de la visita');
           if(faltan.length > 0){
-            alert('Antes de pasarlo a Nivel 2, falta:\n\n– ' + faltan.join('\n– ') + '\n\nEdítalo para completarlo.');
-            openLeadEdit(l);
+            alert('Antes de pasarlo a Nivel 2, falta:\n\n– ' + faltan.join('\n– ') + '\n\nCompleta estos datos en "Agendar".');
+            openAgendarLead(l);
             return;
           }
         }
@@ -6949,7 +7108,7 @@
           renderLeads();
         } catch(err){ alert('No se pudo mover. Revisa tu conexión.'); btn.disabled = false; }
       });
-      card.querySelector('.edit-lead-btn').addEventListener('click', ()=> openLeadEdit(l));
+      card.querySelector('.edit-lead-btn').addEventListener('click', ()=> openAgendarLead(l));
 
       card.querySelector('.del-btn').addEventListener('click', ()=>{
         openConfirm(
