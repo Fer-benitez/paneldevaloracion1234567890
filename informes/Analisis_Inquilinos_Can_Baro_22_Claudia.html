@@ -207,6 +207,11 @@
   .aeat-verify-banner .aeat-txt span{font-size:12.3px;color:var(--text);opacity:.85;}
   .aeat-banners{display:flex;gap:14px;flex-wrap:wrap;margin-top:16px;}
   .aeat-banners .aeat-verify-banner{margin-top:0;flex:1;min-width:260px;}
+  /* Alerta de embargo/retención judicial — siempre muy visible, por pequeño que sea el importe */
+  .embargo-banner{display:flex;gap:16px;align-items:center;background:var(--red-wash);border:2px solid var(--red);border-radius:12px;padding:18px 22px;margin-top:16px;box-shadow:0 2px 10px rgba(214,69,69,0.18);}
+  .embargo-banner .aeat-icon{width:46px;height:46px;border-radius:50%;background:var(--red);color:#fff;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;flex:none;}
+  .embargo-banner .aeat-txt b{display:block;font-size:16px;color:var(--red-ink);font-family:'Montserrat',sans-serif;margin-bottom:4px;letter-spacing:-.01em;}
+  .embargo-banner .aeat-txt span{font-size:12.8px;color:var(--text);opacity:.9;}
   .aeat-mini-badge{display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:800;padding:3px 9px;border-radius:999px;background:var(--green-wash);color:var(--green-ink);text-transform:uppercase;letter-spacing:.03em;margin-left:6px;}
 
   /* income bar chart */
@@ -472,7 +477,7 @@
         <div class="txt">
           <span class="verdict-source">Análisis de documentos</span>
           <b id="verdictTitle">Esfuerzo saludable (27,4 % verificado) con identidad y vida laboral sólidas, pero con el contrato de Claudia sin actualizar y un embargo judicial activo</b>
-          <span id="verdictDesc">Claudia (1.318,32 €/mes promedio, Sodexo Iberia S.A., auxiliar de limpieza en el centro Guttmann de Badalona) y Julio (1.743,77 €/mes promedio, A&amp;R Inversiones y Medioambiente S.L., conductor especialista) suman 3.062,09 € verificados por nómina — esfuerzo del 27,4 % sobre la renta de 838 €, saludable y cercano a los 3.200 € declarados en la ficha (4,3 % de diferencia), con un reparto razonable (43,1 % / 56,9 %). Ambos tienen identidad y vida laboral verificables y recientes (emitidas el mismo 25/12/2026). El contrato aportado de Claudia es temporal (sustitución de una compañera), pero sus nóminas más recientes ya muestran el código de conversión a indefinido sin que se haya aportado el documento correspondiente. Claudia tiene además una retención judicial activa en sus tres nóminas, y Julio arrastra un aplazamiento de Hacienda de 2024 (538,78 €, ya en su tramo final) aunque su declaración de 2025 se resolvió con solo 17,34 € a pagar. La ficha indica "Ninguna de momento" sobre garantías; dado el esfuerzo por debajo del 30 %, no se considera necesaria una garantía adicional en este caso.</span>
+          <span id="verdictDesc">Claudia (1.318,32 €/mes promedio, Sodexo Iberia S.A., auxiliar de limpieza en el centro Guttmann de Badalona) y Julio (1.743,77 €/mes promedio, A&amp;R Inversiones y Medioambiente S.L., conductor especialista) suman 3.062,09 € verificados por nómina — esfuerzo del 27,4 % sobre la renta de 838 €, saludable y cercano a los 3.200 € declarados en la ficha (4,3 % de diferencia), con un reparto razonable (43,1 % / 56,9 %). Ambos tienen identidad y vida laboral verificadas directamente en la Sede Electrónica de la Seguridad Social (emitidas el mismo 25/12/2026), y la declaración de la renta 2025 de Julio está igualmente verificada en la AEAT. El contrato aportado de Claudia es temporal (sustitución de una compañera), pero sus nóminas más recientes ya muestran el código de conversión a indefinido sin que se haya aportado el documento correspondiente. Claudia tiene además una retención judicial activa en sus tres nóminas, y Julio arrastra un aplazamiento de Hacienda de 2024 (538,78 €, ya en su tramo final) aunque su declaración de 2025 se resolvió con solo 17,34 € a pagar. La ficha indica "Ninguna de momento" sobre garantías; dado el esfuerzo por debajo del 30 %, no se considera necesaria una garantía adicional en este caso.</span>
         </div>
       </div>
     </div>
@@ -645,6 +650,38 @@
       </div>
     </div>
 
+    <div class="embargo-banner">
+      <div class="aeat-icon">⚠️</div>
+      <div class="aeat-txt">
+        <b>Embargo / retención judicial activo — Claudia</b>
+        <span>Sus tres nóminas aportadas (septiembre, octubre y noviembre de 2026) incluyen una "Retención Judicial" cada mes (24,14 € – 34,55 €). No se ha aportado documentación sobre el origen ni el importe total de esa deuda — ver puntos de atención.</span>
+      </div>
+    </div>
+
+    <div class="aeat-banners">
+      <div class="aeat-verify-banner">
+        <div class="aeat-icon">✓</div>
+        <div class="aeat-txt">
+          <b>Vida laboral de Claudia verificada ante la Seguridad Social</b>
+          <span>Código CEA JPJQE-YU7MT-QL2EM-QSUBE-5TCD2-Q5S7G cotejado directamente en la Sede Electrónica de la Seguridad Social — confirma el alta en Sodexo Iberia desde el 27/01/2026.</span>
+        </div>
+      </div>
+      <div class="aeat-verify-banner">
+        <div class="aeat-icon">✓</div>
+        <div class="aeat-txt">
+          <b>Vida laboral de Julio verificada ante la Seguridad Social</b>
+          <span>Código CEA KCR55-QUCPU-QZD4G-KEQBX-CYR7R-AXJHM cotejado directamente en la Sede Electrónica de la Seguridad Social — confirma el alta en A&amp;R desde el 03/08/2026.</span>
+        </div>
+      </div>
+      <div class="aeat-verify-banner">
+        <div class="aeat-icon">✓</div>
+        <div class="aeat-txt">
+          <b>Declaración de la Renta 2025 de Julio verificada ante la AEAT</b>
+          <span>CSV 6XBY3GQMQHJR32PU cotejado directamente en la Sede Electrónica de la Agencia Tributaria — coinciden el expediente 2025100L5TT7XGYD y el número de justificante 1006891143790.</span>
+        </div>
+      </div>
+    </div>
+
     <h2 class="section">Perfil de los miembros del hogar</h2>
     <div class="cards cards-2col">
 
@@ -793,9 +830,9 @@
         <td>3 nóminas consecutivas (septiembre, octubre y noviembre de 2026) de Sodexo Iberia S.A.; líquido entre 1.298,45 € y 1.354,89 € (promedio 1.318,32 €); las tres incluyen una retención judicial — ver puntos de atención</td>
       </tr>
       <tr>
-        <td>Vida laboral</td><td>Claudia</td>
+        <td>Vida laboral <span class="doc-verified">🛡️ Verificado Seguridad Social</span></td><td>Claudia</td>
         <td class="status"><span class="status-badge verde"><span class="circle"></span>Aportada</span></td>
-        <td>Emitida el 25/12/2026, verificable hasta el 26/12/2028; confirma el alta en Sodexo Iberia desde el 27/01/2026 y un historial previo de 9 años en el sector de limpieza y hostelería</td>
+        <td>Emitida el 25/12/2026; Código CEA JPJQE-YU7MT-QL2EM-QSUBE-5TCD2-Q5S7G verificado directamente en la Sede Electrónica de la Seguridad Social — coincide el alta en Sodexo Iberia desde el 27/01/2026 y el historial previo de 9 años en el sector de limpieza y hostelería</td>
       </tr>
       <tr>
         <td>Declaración de la renta</td><td>Claudia</td>
@@ -818,9 +855,9 @@
         <td>A&amp;R Inversiones y Medioambiente S.L.; líquido 1.748,44 € y 1.739,10 €</td>
       </tr>
       <tr>
-        <td>Vida laboral</td><td>Julio</td>
+        <td>Vida laboral <span class="doc-verified">🛡️ Verificado Seguridad Social</span></td><td>Julio</td>
         <td class="status"><span class="status-badge verde"><span class="circle"></span>Aportada</span></td>
-        <td>Emitida el 25/12/2026, verificable hasta el 26/12/2028; confirma el alta en A&amp;R desde el 03/08/2026 y una trayectoria laboral extensa desde 2007, con un periodo previo en Sodexo Iberia (la misma empresa donde ahora trabaja Claudia)</td>
+        <td>Emitida el 25/12/2026; Código CEA KCR55-QUCPU-QZD4G-KEQBX-CYR7R-AXJHM verificado directamente en la Sede Electrónica de la Seguridad Social — coincide el alta en A&amp;R desde el 03/08/2026 y la trayectoria laboral extensa desde 2007, con un periodo previo en Sodexo Iberia (la misma empresa donde ahora trabaja Claudia)</td>
       </tr>
       <tr>
         <td>Declaración de la renta 2024</td><td>Julio</td>
@@ -828,9 +865,9 @@
         <td>Resultado a pagar de 538,78 €, aplazado en 6 cuotas mensuales desde enero de 2026 por falta de liquidez para pagarlo de una vez — ver puntos de atención</td>
       </tr>
       <tr>
-        <td>Declaración de la renta 2025</td><td>Julio</td>
+        <td>Declaración de la renta 2025 <span class="doc-verified">🛡️ Verificado AEAT</span></td><td>Julio</td>
         <td class="status"><span class="status-badge verde"><span class="circle"></span>Aportada</span></td>
-        <td>Presentada el 03/06/2026; ingresos íntegros computables 22.995,07 €/año; resultado a pagar de solo 17,34 €, domiciliado y cargado el 30/06/2026 — ya resuelto</td>
+        <td>Presentada el 03/06/2026; CSV 6XBY3GQMQHJR32PU verificado directamente en la Sede Electrónica de la AEAT — coinciden el expediente 2025100L5TT7XGYD y el número de justificante 1006891143790; ingresos íntegros computables 22.995,07 €/año; resultado a pagar de solo 17,34 €, domiciliado y cargado el 30/06/2026 — ya resuelto</td>
       </tr>
       <tr>
         <td>Garantía (avalista/fiador)</td><td>—</td>
@@ -903,15 +940,15 @@
         <div class="doclist-item"><div class="doc-icon">🧾</div><div class="doc-txt"><b>Nómina — septiembre 2026</b><span>Claudia Escarleny Concepción Acevedo</span></div></div>
         <div class="doclist-item"><div class="doc-icon">🧾</div><div class="doc-txt"><b>Nómina — octubre 2026</b><span>Claudia Escarleny Concepción Acevedo</span></div></div>
         <div class="doclist-item"><div class="doc-icon">🧾</div><div class="doc-txt"><b>Nómina — noviembre 2026</b><span>Claudia Escarleny Concepción Acevedo</span></div></div>
-        <div class="doclist-item"><div class="doc-icon">💼</div><div class="doc-txt"><b>Vida laboral</b><span>Claudia Escarleny Concepción Acevedo</span></div></div>
+        <div class="doclist-item"><div class="doc-icon">💼</div><div class="doc-txt"><b>Vida laboral <span class="doc-verified">🛡️ Verificado Seguridad Social</span></b><span>Claudia Escarleny Concepción Acevedo</span></div></div>
         <div class="doclist-item"><div class="doc-icon">📑</div><div class="doc-txt"><b>Contrato de trabajo temporal</b><span>Claudia Escarleny Concepción Acevedo (Sodexo Iberia, S.A.)</span></div></div>
         <div class="doclist-item"><div class="doc-icon">🪪</div><div class="doc-txt"><b>TIE (tarjeta de residencia)</b><span>Julio Fernando Mayers Zapata</span></div></div>
         <div class="doclist-item"><div class="doc-icon">📑</div><div class="doc-txt"><b>Contrato de trabajo indefinido</b><span>Julio Fernando Mayers Zapata (A&amp;R Inversiones y Medioambiente, S.L.)</span></div></div>
         <div class="doclist-item"><div class="doc-icon">🧾</div><div class="doc-txt"><b>Nómina — octubre 2026</b><span>Julio Fernando Mayers Zapata</span></div></div>
         <div class="doclist-item"><div class="doc-icon">🧾</div><div class="doc-txt"><b>Nómina — noviembre 2026</b><span>Julio Fernando Mayers Zapata</span></div></div>
-        <div class="doclist-item"><div class="doc-icon">💼</div><div class="doc-txt"><b>Vida laboral</b><span>Julio Fernando Mayers Zapata</span></div></div>
+        <div class="doclist-item"><div class="doc-icon">💼</div><div class="doc-txt"><b>Vida laboral <span class="doc-verified">🛡️ Verificado Seguridad Social</span></b><span>Julio Fernando Mayers Zapata</span></div></div>
         <div class="doclist-item"><div class="doc-icon">🏛️</div><div class="doc-txt"><b>Declaración de la Renta 2024 (Modelo 100)</b><span>Julio Fernando Mayers Zapata</span></div></div>
-        <div class="doclist-item"><div class="doc-icon">🏛️</div><div class="doc-txt"><b>Declaración de la Renta 2025 (Modelo 100)</b><span>Julio Fernando Mayers Zapata</span></div></div>
+        <div class="doclist-item"><div class="doc-icon">🏛️</div><div class="doc-txt"><b>Declaración de la Renta 2025 (Modelo 100) <span class="doc-verified">🛡️ Verificado AEAT</span></b><span>Julio Fernando Mayers Zapata</span></div></div>
       </div>
     </div>
 
@@ -1147,6 +1184,8 @@
 
     var tiles = cloneSelector('.tiles');
     if(tiles) wrap.appendChild(tiles);
+    var embargo = cloneSelector('.embargo-banner');
+    if(embargo) wrap.appendChild(embargo);
     var aeat = cloneSelector('.aeat-banners');
     if(aeat) wrap.appendChild(aeat);
 
