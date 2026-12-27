@@ -731,6 +731,8 @@
   .lead-card .wa-link{background:#e5f3ec;color:var(--green);}
   .lead-card .move-btn{background:var(--navy);color:var(--white);}
   .lead-card .move-btn:hover{background:var(--navy-dark);}
+  .lead-card .agendar-lead-venta-btn{background:var(--orange);color:var(--white);}
+  .lead-card .agendar-lead-venta-btn:hover{background:#d88c0f;}
   .lead-card .del-btn{background:transparent;color:var(--red);border:1.5px solid var(--border) !important;}
   .lead-card .del-btn:hover{border-color:var(--red) !important;}
   .sema-toggle{background:var(--bg);color:var(--navy-dark);border:1.5px solid var(--border) !important;}
@@ -3244,6 +3246,43 @@
     <div class="confirm-actions">
       <button class="confirm-cancel" id="agendarCancelarBtn">Cancelar</button>
       <button class="add-piso-btn" id="agendarGuardarBtn" style="margin:0;flex:1;">Guardar cambios</button>
+    </div>
+  </div>
+</div>
+
+<!-- NUEVO (27 dic 2026): popup "Agendar" para los leads de Leads Idealista
+     (venta) -- aquí "Editar" se queda tal cual, y "Agendar" es un botón
+     aparte (arriba de "Editar") que abre este popup con los mismos campos
+     del formulario de arriba, para agendar la visita sin perder el sitio
+     de la tarjeta. Misma acción "actualizar_lead_venta" de siempre. -->
+<div class="confirm-overlay agendar-overlay" id="agendarLeadVentaOverlay">
+  <div class="confirm-card agendar-card">
+    <button type="button" class="agendar-close-btn" id="agvCerrarBtn" aria-label="Cerrar">✕</button>
+    <h3>📅 Agendar visita</h3>
+    <p id="agvSubtitulo" class="agendar-subtitulo">Editando a este lead</p>
+    <div class="reco-row-2">
+      <div class="add-piso-field"><label>Nombre</label><input type="text" id="agvNombre"></div>
+      <div class="add-piso-field"><label>Teléfono</label><input type="text" id="agvTelefono" placeholder="Ej. 34612345678"></div>
+    </div>
+    <div class="reco-row-2">
+      <div class="add-piso-field"><label>Email (opcional)</label><input type="text" id="agvEmail"></div>
+      <div class="add-piso-field"><label>Propiedad</label><select id="agvPropiedad" class="piso-select"></select></div>
+    </div>
+    <div class="add-piso-field" style="margin-bottom:14px;"><label>Mensaje / notas</label><textarea id="agvMensaje" rows="2" placeholder="Lo que te comentó..."></textarea></div>
+    <div class="add-piso-field">
+      <label>Día de la visita <span style="color:var(--muted);font-weight:400;text-transform:none;">(necesario para pasar a Nivel 2)</span></label>
+      <div class="choice-group" id="agvDiaVisitaGroup">
+        <button type="button" class="choice-btn">Hoy</button>
+        <button type="button" class="choice-btn">Mañana</button>
+        <button type="button" class="choice-btn">Otro</button>
+      </div>
+    </div>
+    <div class="add-piso-field" id="agvFechaOtroField" style="display:none;margin-bottom:14px;"><label>Fecha</label><input type="date" id="agvFechaOtro"></div>
+    <div class="add-piso-field" style="margin-bottom:4px;"><label>Hora de la visita</label><input type="time" id="agvHoraVisita"></div>
+    <p class="piso-hint" id="agvHint">&nbsp;</p>
+    <div class="confirm-actions">
+      <button class="confirm-cancel" id="agvCancelarBtn">Cancelar</button>
+      <button class="add-piso-btn" id="agvGuardarBtn" style="margin:0;flex:1;">Guardar cambios</button>
     </div>
   </div>
 </div>
@@ -9621,6 +9660,115 @@
     checkLeadVentaReady();
   });
 
+  // ================ NUEVO (27 dic 2026): popup "Agendar" (venta) ================
+  // Igual que en los leads L, pero aquí "Editar" se queda como estaba --
+  // este botón y popup son nuevos, aparte, solo para agendar sin perder el
+  // sitio de la tarjeta. Usa la misma acción "actualizar_lead_venta".
+  const agendarLeadVentaOverlay = document.getElementById('agendarLeadVentaOverlay');
+  const agvNombre = document.getElementById('agvNombre');
+  const agvTelefono = document.getElementById('agvTelefono');
+  const agvEmail = document.getElementById('agvEmail');
+  const agvPropiedad = document.getElementById('agvPropiedad');
+  const agvMensaje = document.getElementById('agvMensaje');
+  const agvDiaVisitaGroup = document.getElementById('agvDiaVisitaGroup');
+  const agvFechaOtroField = document.getElementById('agvFechaOtroField');
+  const agvFechaOtro = document.getElementById('agvFechaOtro');
+  const agvHoraVisita = document.getElementById('agvHoraVisita');
+  const agvGuardarBtn = document.getElementById('agvGuardarBtn');
+  const agvCancelarBtn = document.getElementById('agvCancelarBtn');
+  const agvCerrarBtn = document.getElementById('agvCerrarBtn');
+  const agvHint = document.getElementById('agvHint');
+  const agvSubtitulo = document.getElementById('agvSubtitulo');
+  let agvFechaEditando = null;
+
+  function agvDiaVisitaActual(){
+    const activo = agvDiaVisitaGroup.querySelector('.choice-btn.active');
+    if(!activo) return '';
+    const texto = activo.textContent.trim();
+    if(texto === 'Otro') return agvFechaOtro.value ? new Date(agvFechaOtro.value).toISOString() : '';
+    return texto;
+  }
+  agvDiaVisitaGroup.querySelectorAll('.choice-btn').forEach(b=>{
+    b.addEventListener('click', ()=>{
+      agvDiaVisitaGroup.querySelectorAll('.choice-btn').forEach(x=>x.classList.remove('active'));
+      b.classList.add('active');
+      agvFechaOtroField.style.display = b.textContent.trim() === 'Otro' ? 'block' : 'none';
+    });
+  });
+
+  function openAgendarLeadVenta(l){
+    // El <select> de propiedades ya está poblado por populateLvPropiedadSelect()
+    // (se llama al cargar "Propiedades en venta") -- copiamos sus opciones aquí.
+    agvPropiedad.innerHTML = lvPropiedad.innerHTML;
+    agvNombre.value = l['Nombre'] || '';
+    agvTelefono.value = l['Teléfono'] || '';
+    agvEmail.value = l['Email'] || '';
+    agvPropiedad.value = l['Propiedad'] || '';
+    agvMensaje.value = l['Mensaje'] || '';
+    agvHoraVisita.value = formatHoraVenta(l['Hora visita']);
+    const diaGuardado = l['Día visita'] || '';
+    const esFechaEspecifica = diaGuardado && diaGuardado !== 'Hoy' && diaGuardado !== 'Mañana' && diaGuardado !== 'Otro';
+    agvDiaVisitaGroup.querySelectorAll('.choice-btn').forEach(b=>{
+      const texto = b.textContent.trim();
+      b.classList.toggle('active', esFechaEspecifica ? texto === 'Otro' : texto === diaGuardado);
+    });
+    if(esFechaEspecifica || diaGuardado === 'Otro'){
+      agvFechaOtroField.style.display = 'block';
+      agvFechaOtro.value = esFechaEspecifica ? fechaOtroParaInput(diaGuardado) : '';
+    } else {
+      agvFechaOtroField.style.display = 'none';
+      agvFechaOtro.value = '';
+    }
+    agvFechaEditando = l['Fecha'];
+    agvSubtitulo.textContent = 'Editando a ' + (l['Nombre'] || 'este lead');
+    agvHint.innerHTML = '&nbsp;';
+    agvGuardarBtn.disabled = false;
+    agvGuardarBtn.textContent = 'Guardar cambios';
+    agendarLeadVentaOverlay.classList.add('show');
+  }
+  function closeAgendarLeadVenta(){
+    agendarLeadVentaOverlay.classList.remove('show');
+  }
+  agvCancelarBtn.addEventListener('click', closeAgendarLeadVenta);
+  agvCerrarBtn.addEventListener('click', closeAgendarLeadVenta);
+  agendarLeadVentaOverlay.addEventListener('click', (e)=>{ if(e.target === agendarLeadVentaOverlay) closeAgendarLeadVenta(); });
+  document.addEventListener('keydown', (e)=>{ if(e.key === 'Escape' && agendarLeadVentaOverlay.classList.contains('show')) closeAgendarLeadVenta(); });
+
+  agvGuardarBtn.addEventListener('click', async ()=>{
+    agvGuardarBtn.disabled = true;
+    agvGuardarBtn.textContent = 'Guardando...';
+    const propSelOption = agvPropiedad.selectedOptions && agvPropiedad.selectedOptions[0];
+    const operacionLead = (propSelOption && propSelOption.dataset.operacion) || leadsOpActivo || 'Venta';
+    const payload = {
+      action: 'actualizar_lead_venta',
+      fecha: agvFechaEditando,
+      nombre: agvNombre.value.trim(),
+      telefono: agvTelefono.value.trim(),
+      email: agvEmail.value.trim(),
+      propiedad: agvPropiedad.value,
+      mensaje: agvMensaje.value.trim(),
+      diaVisita: agvDiaVisitaActual(),
+      horaVisita: agvHoraVisita.value,
+      operacion: operacionLead
+    };
+    try{
+      await fetch(APPS_SCRIPT_URL_VENTA, { method:'POST', mode:'no-cors', body: JSON.stringify(payload) });
+      updateCachedLeadVentaByFecha(payload.fecha, {
+        'Nombre': payload.nombre, 'Teléfono': payload.telefono, 'Email': payload.email,
+        'Propiedad': payload.propiedad, 'Mensaje': payload.mensaje,
+        'Día visita': payload.diaVisita, 'Hora visita': payload.horaVisita,
+        'Operación': payload.operacion
+      });
+      renderLeadsVenta();
+      agvHint.textContent = 'Cambios guardados ✓';
+      setTimeout(closeAgendarLeadVenta, 700);
+    } catch(err){
+      alert('No se pudo guardar. Revisa tu conexión.');
+      agvGuardarBtn.disabled = false;
+      agvGuardarBtn.textContent = 'Guardar cambios';
+    }
+  });
+
   let cachedLeadsVenta = [];
 
   // ---- Super Contactos: opciones de chips + estado de filtros ----
@@ -10810,6 +10958,7 @@
       <div class="actions" style="margin-top:8px;">
         ${moveTarget === '1' ? `<button class="visita-realizada-venta-btn ${visitaRealizada ? 'active-realizada' : ''}">${visitaRealizada ? '✓ Visita realizada' : 'Marcar visita realizada'}</button>` : ''}
         <button class="move-btn">${moveTarget === '2' ? 'Pasar a Nivel 2 →' : '← Volver a Nivel 1'}</button>
+        <button class="agendar-lead-venta-btn">📅 Agendar</button>
         <button class="edit-lead-btn">✎ Editar</button>
         <button class="del-btn">Eliminar</button>
       </div>
@@ -11064,6 +11213,7 @@
     });
 
     card.querySelector('.edit-lead-btn').addEventListener('click', ()=> openLeadVentaEdit(l));
+    card.querySelector('.agendar-lead-venta-btn').addEventListener('click', ()=> openAgendarLeadVenta(l));
 
     card.querySelector('.del-btn').addEventListener('click', ()=>{
       openConfirmVenta(
