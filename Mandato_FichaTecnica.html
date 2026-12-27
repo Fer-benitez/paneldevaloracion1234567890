@@ -1618,7 +1618,18 @@ this.attribute(att));if(0===node.children.length||node.children.every(function(e
     var delPiso = candidatos.filter(function(c){ return normalizarPisoHilo(c['Piso']) === normalizarPisoHilo(piso); });
     var html = '';
     if (delPiso.length === 0) {
-      html = '<div class="empty-hilo">Todavía no hay interesados con ficha completa para este piso.</div>';
+      // NUEVO (27 dic 2026): diagnóstico temporal -- si no aparece nadie,
+      // muestra aquí mismo qué nombre de piso se está buscando y qué
+      // nombres de piso hay de verdad en los datos de Candidatos, para ver
+      // de un vistazo en el navegador si es un problema de nombre distinto
+      // (p.ej. la dirección completa en vez del nombre corto) sin tener que
+      // mirar la hoja de cálculo.
+      var pisosEnDatos = candidatos.map(function(c){ return c['Piso']; }).filter(Boolean);
+      var pisosUnicos = pisosEnDatos.filter(function(p, idx){ return pisosEnDatos.indexOf(p) === idx; });
+      html = '<div class="empty-hilo">Todavía no hay interesados con ficha completa para este piso.' +
+        '<br><span style="font-size:11px;color:#b5730f;">[Diagnóstico temporal] Buscando piso: "' + escHilo(piso) + '"' +
+        (pisosUnicos.length ? ' — nombres de piso que SÍ hay en los Candidatos: ' + pisosUnicos.map(function(p){ return '"' + escHilo(p) + '"'; }).join(', ') : ' — no hay NINGÚN candidato en los datos (0 filas con "Piso" relleno)') +
+        '</span></div>';
     } else {
       delPiso.forEach(function(c){
         var esElegido = String(c['Elegido'] || '').trim() === 'Sí';
